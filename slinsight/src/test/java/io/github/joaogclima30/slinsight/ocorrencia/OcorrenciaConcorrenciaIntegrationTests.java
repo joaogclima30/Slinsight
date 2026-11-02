@@ -20,6 +20,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -136,8 +137,10 @@ class OcorrenciaConcorrenciaIntegrationTests {
             entityManager.persist(categoria);
 
             Localizacao localizacao = new Localizacao();
-            localizacao.setCidade("Sao Paulo");
-            localizacao.setUf("SP");
+            localizacao.setCidade("São Luís");
+            localizacao.setUf("MA");
+            localizacao.setLatitude(new BigDecimal("-2.636265"));
+            localizacao.setLongitude(new BigDecimal("-44.272003"));
             localizacao.setAutor(usuario);
             entityManager.persist(localizacao);
 

@@ -15,12 +15,16 @@ class LocalizacaoRequestTests extends RequestSpecSupport {
     Cliente autor;
     @BeforeEach void preparar() { usuario("autor@example.com", "CIDADAO"); autor = login("autor@example.com"); }
 
-    @ParameterizedTest(name = "quando latitude={0} e longitude={1}, então aceita os limites")
+    @ParameterizedTest(name = "quando coordenadas válidas estão fora da cobertura, então retorna 400")
     @CsvSource({"0,0", "-90,-180", "90,180"})
-    void limitesValidos(double latitude, double longitude) {
-        var corpo = new HashMap<>(endereco()); corpo.put("latitude", latitude); corpo.put("longitude", longitude);
-        esperar(autor.enviar("POST", "/localizacoes", corpo), 201);
-        assertThat(contar("localizacoes")).isEqualTo(1);
+    void deveRejeitarLimitesForaDaCobertura(double latitude, double longitude) {
+        var corpo = new HashMap<>(endereco());
+        corpo.put("latitude", latitude);
+        corpo.put("longitude", longitude);
+
+        var resposta = autor.enviar("POST", "/localizacoes", corpo);
+
+        org.junit.jupiter.api.Assertions.assertAll(() -> esperar(resposta, 400), () -> assertThat(contar("localizacoes")).isZero());
     }
 
     @Test @DisplayName("it quando não informa coordenadas, então permite cadastrar endereço")

@@ -23,6 +23,7 @@ import io.github.joaogclima30.slinsight.usuario.model.PerfilUsuario;
 import io.github.joaogclima30.slinsight.ocorrencia.model.OcorrenciaIdempotencia;
 import io.github.joaogclima30.slinsight.ocorrencia.repository.OcorrenciaIdempotenciaRepository;
 import io.github.joaogclima30.slinsight.usuario.repository.UsuarioRepository;
+import io.github.joaogclima30.slinsight.localizacao.geo.AreaAtendimento;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -40,6 +41,7 @@ public class OcorrenciaService {
     private final UsuarioAutenticadoService usuarioAutenticadoService;
     private final UsuarioRepository usuarioRepository;
     private final OcorrenciaIdempotenciaRepository idempotenciaRepository;
+    private final AreaAtendimento areaAtendimento;
 
 
     @Transactional
@@ -68,6 +70,16 @@ public class OcorrenciaService {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "A categoria está inativa");
+        }
+
+        if (localizacao.getLatitude() == null
+                || localizacao.getLongitude() == null) {throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Confirme a localização da ocorrência no mapa antes de continuar");
+        }
+
+        if (!areaAtendimento.contem(localizacao.getLatitude().doubleValue(), localizacao.getLongitude().doubleValue())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "A ocorrência deve estar dentro de São Luís, " + "São José de Ribamar, Paço do Lumiar ou Raposa");
         }
 
         Ocorrencia ocorrencia = new Ocorrencia(

@@ -13,7 +13,11 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import io.github.joaogclima30.slinsight.ocorrencia.dto.AreaMapaRequest;
+import io.github.joaogclima30.slinsight.ocorrencia.dto.RegiaoOcorrenciaResponse;
+import io.github.joaogclima30.slinsight.ocorrencia.service.OcorrenciaMapaService;
 
+import java.util.List;
 import java.net.URI;
 
 @RestController
@@ -21,6 +25,7 @@ import java.net.URI;
 @RequiredArgsConstructor
 public class OcorrenciaController {
 
+    private final OcorrenciaMapaService mapaService;
     private final OcorrenciaService service;
 
     @PostMapping("/criar")
@@ -53,5 +58,10 @@ public class OcorrenciaController {
 
         return PaginaResponse.de(
                 service.listar(usuarioId, categoriaId, status, pageable));
+    }
+
+    @GetMapping("/mapa")
+    public List<RegiaoOcorrenciaResponse> consultarMapa(@Valid @ModelAttribute AreaMapaRequest area) {
+        return mapaService.consultar(area);
     }
 }

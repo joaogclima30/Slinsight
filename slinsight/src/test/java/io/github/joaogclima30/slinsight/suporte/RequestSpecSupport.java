@@ -71,8 +71,12 @@ public abstract class RequestSpecSupport {
     }
 
     protected Map<String, Object> endereco() {
-        return Map.of("cidade", "São Paulo", "uf", "SP", "cep", "01001000",
-                "logradouro", "Praça da Sé", "latitude", -23.55052, "longitude", -46.633308);
+        return Map.of(
+                "cidade", "São Luís",
+                "uf", "MA",
+                "logradouro", "Endereço privado de teste",
+                "latitude", new java.math.BigDecimal("-2.636265"),
+                "longitude", new java.math.BigDecimal("-44.272003"));
     }
 
     protected long localizacao(Cliente autor) {

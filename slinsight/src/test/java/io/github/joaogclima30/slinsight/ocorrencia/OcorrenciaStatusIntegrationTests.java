@@ -23,6 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -56,8 +57,10 @@ class OcorrenciaStatusIntegrationTests {
         entityManager.persist(categoria);
 
         Localizacao localizacao = new Localizacao();
-        localizacao.setCidade("São Paulo");
-        localizacao.setUf("SP");
+        localizacao.setCidade("São Luís");
+        localizacao.setUf("MA");
+        localizacao.setLatitude(new BigDecimal("-2.636265"));
+        localizacao.setLongitude(new BigDecimal("-44.272003"));
         localizacao.setAutor(usuario);
         entityManager.persist(localizacao);
 
@@ -137,8 +140,10 @@ class OcorrenciaStatusIntegrationTests {
         entityManager.persist(categoria);
 
         Localizacao localizacao = new Localizacao();
-        localizacao.setCidade("São Paulo");
-        localizacao.setUf("SP");
+        localizacao.setCidade("São Luís");
+        localizacao.setUf("MA");
+        localizacao.setLatitude(new BigDecimal("-2.636265"));
+        localizacao.setLongitude(new BigDecimal("-44.272003"));
         localizacao.setAutor(usuario);
         entityManager.persist(localizacao);
 
@@ -200,8 +205,10 @@ class OcorrenciaStatusIntegrationTests {
         entityManager.persist(categoria);
 
         Localizacao localizacao = new Localizacao();
-        localizacao.setCidade("São Paulo");
-        localizacao.setUf("SP");
+        localizacao.setCidade("São Luís");
+        localizacao.setUf("MA");
+        localizacao.setLatitude(new BigDecimal("-2.636265"));
+        localizacao.setLongitude(new BigDecimal("-44.272003"));
         localizacao.setAutor(usuario);
         entityManager.persist(localizacao);
 
@@ -287,8 +294,10 @@ class OcorrenciaStatusIntegrationTests {
         entityManager.persist(categoria);
 
         Localizacao localizacao = new Localizacao();
-        localizacao.setCidade("São Paulo");
-        localizacao.setUf("SP");
+        localizacao.setCidade("São Luís");
+        localizacao.setUf("MA");
+        localizacao.setLatitude(new BigDecimal("-2.636265"));
+        localizacao.setLongitude(new BigDecimal("-44.272003"));
         localizacao.setAutor(autor);
         entityManager.persist(localizacao);
 

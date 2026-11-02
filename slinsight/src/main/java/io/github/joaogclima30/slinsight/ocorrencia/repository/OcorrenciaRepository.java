@@ -10,7 +10,10 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import io.github.joaogclima30.slinsight.ocorrencia.repository.projection.OcorrenciaMapaProjection;
 
+import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 
 public interface OcorrenciaRepository
@@ -26,4 +29,24 @@ public interface OcorrenciaRepository
     Page<Ocorrencia> findByCategoria_Id(Long categoriaId, Pageable pageable);
 
     Page<Ocorrencia> findByStatus(StatusOcorrencia status, Pageable pageable);
+
+
+    @Query("""
+            select
+            l.latitude as latitude,
+            l.longitude as longitude,
+            c.id as categoriaId,
+            c.nome as categoriaNome,
+            o.status as status
+        from Ocorrencia o
+        join o.localizacao l
+        join o.categoria c
+        where l.latitude >= :latitudeMinima
+          and l.latitude <= :latitudeMaxima
+          and l.longitude >= :longitudeMinima
+          and l.longitude <= :longitudeMaxima""")
+    List<OcorrenciaMapaProjection> buscarParaMapa(@Param("latitudeMinima") BigDecimal latitudeMinima,
+                                                  @Param("latitudeMaxima") BigDecimal latitudeMaxima,
+                                                  @Param("longitudeMinima") BigDecimal longitudeMinima,
+                                                  @Param("longitudeMaxima") BigDecimal longitudeMaxima);
 }

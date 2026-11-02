@@ -22,6 +22,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -271,8 +272,10 @@ class OcorrenciaConsultaIntegrationTests {
         entityManager.persist(categoria);
 
         Localizacao localizacao = new Localizacao();
-        localizacao.setCidade("São Paulo");
-        localizacao.setUf("SP");
+        localizacao.setCidade("São Luís");
+        localizacao.setUf("MA");
+        localizacao.setLatitude(new BigDecimal("-2.636265"));
+        localizacao.setLongitude(new BigDecimal("-44.272003"));
         localizacao.setAutor(usuario);
         entityManager.persist(localizacao);
 
@@ -301,8 +304,10 @@ class OcorrenciaConsultaIntegrationTests {
         entityManager.persist(outroUsuario);
 
         Localizacao outraLocalizacao = new Localizacao();
-        outraLocalizacao.setCidade("São Paulo");
-        outraLocalizacao.setUf("SP");
+        outraLocalizacao.setCidade("São Luís");
+        outraLocalizacao.setUf("MA");
+        outraLocalizacao.setLatitude(new BigDecimal("-2.636265"));
+        outraLocalizacao.setLongitude(new BigDecimal("-44.272003"));
         outraLocalizacao.setAutor(outroUsuario);
         entityManager.persist(outraLocalizacao);
 

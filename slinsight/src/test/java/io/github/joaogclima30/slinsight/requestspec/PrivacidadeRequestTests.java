@@ -42,7 +42,7 @@ class PrivacidadeRequestTests extends RequestSpecSupport {
             default -> "/ocorrencias/listar?usuarioId=" + autorId;
         };
         var r = esperar(outro.enviar("GET", rota, null), 403);
-        assertThat(r.body()).doesNotContain("autor@example.com", "Praça da Sé", "Poste apagado");
+        assertThat(r.body()).doesNotContain("autor@example.com", "Endereço privado de teste", "Poste apagado");
     }
 
     @Test @DisplayName("it quando consulta cadastro alheio inexistente, então retorna 403 sem permitir enumerar usuários")

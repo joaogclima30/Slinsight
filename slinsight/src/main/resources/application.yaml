@@ -25,3 +25,8 @@ spring:
       include-exception: false
       include-message: never
       include-binding-errors: never
+geocodificacao:
+  base-url: ${GEOCODIFICACAO_BASE_URL:https://nominatim.openstreetmap.org}
+  user-agent: ${GEOCODIFICACAO_USER_AGENT:SLInsight/0.1}
+cep:
+  base-url: ${CEP_BASE_URL:https://viacep.com.br}

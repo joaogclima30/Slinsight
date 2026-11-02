@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import io.github.joaogclima30.slinsight.usuario.service.UsuarioAutenticadoService;
 import io.github.joaogclima30.slinsight.usuario.model.PerfilUsuario;
+import io.github.joaogclima30.slinsight.localizacao.geo.AreaAtendimento;
 
 @Service
 @RequiredArgsConstructor
@@ -19,11 +20,13 @@ public class LocalizacaoService {
 
     private final LocalizacaoRepository repository;
     private final UsuarioAutenticadoService usuarioAutenticadoService;
+    private final AreaAtendimento areaAtendimento;
 
     @Transactional
     public LocalizacaoResponse criar(LocalizacaoRequest request) {
         Localizacao localizacao = new Localizacao();
         localizacao.setAutor(usuarioAutenticadoService.buscar());
+        validarAreaAtendimento(request);
 
         localizacao.setLogradouro(request.logradouro());
         localizacao.setNumero(request.numero());
@@ -71,5 +74,25 @@ public class LocalizacaoService {
                 localizacao.getCep(),
                 localizacao.getLatitude(),
                 localizacao.getLongitude());
+    }
+
+    private void validarAreaAtendimento(LocalizacaoRequest request) {
+        var latitude = request.latitude();
+        var longitude = request.longitude();
+
+        if (latitude == null && longitude == null) {
+            return;
+        }
+
+        if (latitude == null || longitude == null)
+        {throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Latitude e longitude devem ser informadas juntas");
+        }
+
+        if (!areaAtendimento.contem(latitude.doubleValue(), longitude.doubleValue())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "A localização deve estar dentro de São Luís, "
+                            + "São José de Ribamar, Paço do Lumiar ou Raposa");
+        }
     }
 }
