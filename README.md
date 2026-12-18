@@ -170,12 +170,6 @@ O workflow [Verificar SL Insight](.github/workflows/verify.yml) está configurad
 - [Busca pessoal: regras e privacidade](slinsight/docs/BUSCA_MINHAS_OCORRENCIAS.md)
 - [Validação integrada dos dois perfis](slinsight/docs/VALIDACAO_ITEM_7.md)
 
-## Estado da publicação
-
-A demonstração está pronta para publicação pelo workflow [Publicar demonstração no GitHub Pages](.github/workflows/pages.yml). A primeira publicação depende da configuração de Pages no GitHub e da execução do workflow na branch `main`. Até lá, use a demonstração local acima.
-
-O workflow compila e testa a demonstração na base informada pelo GitHub Pages e publica o mesmo `dist` que foi testado. O site funciona com dados fictícios na sessão do navegador. Consulte o [roteiro de publicação e validação](slinsight/docs/PUBLICACAO.md).
-
 ## Autor
 
 [João Gabriel](https://github.com/joaogclima30) — projeto de estudo e portfólio sobre registro e acompanhamento de ocorrências urbanas.
