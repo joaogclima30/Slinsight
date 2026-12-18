@@ -1,75 +1,68 @@
-# React + TypeScript + Vite
+# SL Insight — frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Interface React/TypeScript para registrar, acompanhar e administrar ocorrências urbanas nos quatro municípios atendidos. Inclui uma demonstração estática e integração com a API Spring Boot.
 
-Currently, two official plugins are available:
+Veja a apresentação, imagens e arquitetura no [README principal](../../README.md).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Começar pela demonstração
 
-## React Compiler
+Na pasta `slinsight/frontend`, com Node.js 24:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```powershell
+npm ci
+npm run build:demo
+npm run preview
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Abra o endereço exibido pelo Vite, normalmente `http://localhost:4173`. O build usa `.env.demo` (`VITE_DEMO_ONLY=true`), resolve as operações localmente e oferece entrada direta como cidadão ou administrador. As alterações são da sessão da aba. Reiniciar restaura os 20 exemplos fictícios; os mapas usam imagens externas do OpenStreetMap.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Desenvolver com a API
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Com API em `http://localhost:8080`:
 
+```powershell
+npm ci
+npm run dev
 ```
+
+O frontend abre em `http://localhost:5173`. O proxy do Vite remove `/api` ao encaminhar a chamada ao Spring Boot. O login usa sessão e CSRF. A entrada opcional na demonstração também aparece na página de acesso.
+
+## Comandos
+
+| Comando | Finalidade |
+| --- | --- |
+| `npm run dev` | Desenvolvimento com API local |
+| `npm run build` | TypeScript e build integrado à API |
+| `npm run build:demo` | TypeScript e build estático da demonstração |
+| `npm run preview` | Servir o último `dist`; use depois do build desejado |
+| `npm run lint` | ESLint |
+| `npm run test:demo:unit` | Regras das operações locais e dados fictícios |
+| `npm run test:indicadores` | Cálculos dos cartões e evolução temporal |
+| `npm run test:e2e:check` | Tipos dos testes |
+| `npm run test:e2e` | Navegador com API/PostgreSQL descartáveis; exige Java 21, Docker e Chromium |
+| `npm run test:demo` | Build demo e navegador sem API/banco; exige Chromium |
+| `npm run test:e2e:report` | Abrir o último relatório E2E |
+
+Instale o navegador uma vez com `npx playwright install chromium`. Para desenvolvimento e diagnóstico dos cenários, consulte [Testes de navegador](e2e/README.md). Nenhum desses comandos publica o site.
+
+## Organização
+
+```text
+src/
+  components/  telas, formulários, mapas, gráficos e apresentação pública
+  services/    contratos e chamadas HTTP com sessão/CSRF
+  demo/        dados fictícios, sessão local e adaptador de operações
+  utils/       cálculos dos indicadores e regras de busca local
+e2e/           testes de navegador e ambientes descartáveis
+tests/         testes locais com Node
+```
+
+O mesmo frontend atende os dois modos. `services/api.ts` seleciona a integração real ou o adaptador da demonstração; o modo local não faz fallback para a rede. Os controles da demonstração identificam a experiência em todas as telas.
+
+## Referências
+
+- [Demonstração e exemplos](../docs/MODO_DEMONSTRACAO.md)
+- [Dashboard e gráficos](../docs/DASHBOARD_ADMINISTRATIVO.md)
+- [Busca em Minhas ocorrências](../docs/BUSCA_MINHAS_OCORRENCIAS.md)
+
+O link de código na página inicial aponta ao repositório configurado no Git: [joaogclima30/Slinsight](https://github.com/joaogclima30/Slinsight). Para testar o build no subcaminho do GitHub Pages, veja o [roteiro de publicação](../docs/PUBLICACAO.md).

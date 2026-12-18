@@ -50,7 +50,7 @@ public class CategoriaService {
 
     @Transactional
     public CategoriaResponse atualizar(Long id, CategoriaRequest request) {
-        Categoria categoria = buscarEntidade(id);
+        Categoria categoria = buscarParaAtualizar(id);
         String nome = request.nome().strip();
 
         repository.findByNomeIgnoreCase(nome)
@@ -70,9 +70,19 @@ public class CategoriaService {
 
     @Transactional
     public void desativar(Long id) {
-        Categoria categoria = buscarEntidade(id);
-        categoria.setAtivo(false);
-        repository.save(categoria);
+        buscarParaAtualizar(id).setAtivo(false);
+    }
+
+    @Transactional
+    public CategoriaResponse ativar(Long id) {
+        Categoria categoria = buscarParaAtualizar(id);
+        categoria.setAtivo(true);
+        return paraResponse(categoria);
+    }
+
+    private Categoria buscarParaAtualizar(Long id) {
+        return repository.buscarPorIdParaAtualizar(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Categoria não encontrada"));
     }
 
     private Categoria buscarEntidade(Long id) {

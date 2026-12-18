@@ -15,7 +15,7 @@ class CadastroAutenticacaoRequestTests extends RequestSpecSupport {
     }
 
     @ParameterizedTest(name = "quando a senha tem {0} caracteres, então cadastra cidadão com hash privado")
-    @ValueSource(ints = {12, 64})
+    @ValueSource(ints = {8, 64})
     void cadastroValido(int tamanho) {
         var c = anonimo(); c.csrf();
         var r = esperar(c.enviar("POST", "/usuarios", cadastro("a".repeat(tamanho))), 201);
@@ -27,7 +27,7 @@ class CadastroAutenticacaoRequestTests extends RequestSpecSupport {
     }
 
     @ParameterizedTest(name = "quando a senha tem {0} caracteres, então retorna 400 sem cadastrar")
-    @ValueSource(ints = {0, 11, 65})
+    @ValueSource(ints = {0, 7, 65})
     void senhaInvalida(int tamanho) {
         var c = anonimo(); c.csrf();
         esperar(c.enviar("POST", "/usuarios", cadastro("a".repeat(tamanho))), 400);

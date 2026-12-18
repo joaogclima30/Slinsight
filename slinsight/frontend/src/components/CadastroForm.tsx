@@ -1,3 +1,4 @@
+import TituloPagina from './TituloPagina'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { cadastrarUsuario } from '../services/auth'
@@ -13,6 +14,7 @@ export default function CadastroForm({
                                      }: CadastroFormProps) {
     const [enviando, setEnviando] = useState(false)
     const [erro, setErro] = useState('')
+    const [erroConfirmacao, setErroConfirmacao] = useState(false)
 
     async function enviarCadastro(evento: FormEvent<HTMLFormElement>) {
         evento.preventDefault()
@@ -20,6 +22,7 @@ export default function CadastroForm({
         if (enviando) return
 
         setErro('')
+        setErroConfirmacao(false)
 
         const formulario = new FormData(evento.currentTarget)
 
@@ -30,11 +33,14 @@ export default function CadastroForm({
 
         if (!nome) {
             setErro('Informe seu nome.')
+            evento.currentTarget.querySelector<HTMLInputElement>('#cadastro-nome')?.focus()
             return
         }
 
         if (senha !== confirmacao) {
             setErro('As senhas não coincidem.')
+            setErroConfirmacao(true)
+            evento.currentTarget.querySelector<HTMLInputElement>('#cadastro-confirmacao')?.focus()
             return
         }
 
@@ -61,7 +67,7 @@ export default function CadastroForm({
     return (
         <>
             <p className="etiqueta">PARTICIPE DA SUA REGIÃO</p>
-            <h2>Crie sua conta</h2>
+            <TituloPagina nivel="h2">Crie sua conta</TituloPagina>
             <p className="texto-secundario">
                 Cadastre-se para registrar e acompanhar suas ocorrências.
             </p>
@@ -105,13 +111,13 @@ export default function CadastroForm({
                             name="senha"
                             type="password"
                             autoComplete="new-password"
-                            minLength={12}
+                            minLength={8}
                             maxLength={64}
                             aria-describedby="ajuda-senha"
                             required
                         />
                         <small id="ajuda-senha" className="ajuda-campo">
-                            Use entre 12 e 64 caracteres.
+                            Use entre 8 e 64 caracteres.
                         </small>
                     </div>
 
@@ -119,17 +125,22 @@ export default function CadastroForm({
                         <label htmlFor="cadastro-confirmacao">Confirme a senha</label>
                         <input
                             id="cadastro-confirmacao"
+                            aria-invalid={erroConfirmacao}
+                            aria-describedby={erroConfirmacao ? 'erro-cadastro' : undefined}
+                            onChange={() => {
+                                if (erroConfirmacao) { setErroConfirmacao(false); setErro('') }
+                            }}
                             name="confirmacao"
                             type="password"
                             autoComplete="new-password"
-                            minLength={12}
+                            minLength={8}
                             maxLength={64}
                             required
                         />
                     </div>
 
                     {erro && (
-                        <p className="mensagem-erro" role="alert">
+                        <p id="erro-cadastro" className="mensagem-erro" role="alert">
                             {erro}
                         </p>
                     )}

@@ -1,5 +1,6 @@
 package io.github.joaogclima30.slinsight.usuario.service;
 
+import io.github.joaogclima30.slinsight.usuario.dto.UsuarioAdministracaoResponse;
 import io.github.joaogclima30.slinsight.usuario.dto.UsuarioAutenticadoResponse;
 import io.github.joaogclima30.slinsight.usuario.dto.UsuarioRequest;
 import io.github.joaogclima30.slinsight.usuario.dto.UsuarioResponse;
@@ -12,7 +13,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-import io.github.joaogclima30.slinsight.usuario.model.PerfilUsuario;
 
 @Service
 @RequiredArgsConstructor
@@ -72,6 +72,42 @@ public class UsuarioService {
                 usuario.getEmail(),
                 usuario.getAtivo(),
                 usuario.getCriadoEm());
+    }
+
+    @Transactional(readOnly = true)
+    public UsuarioAdministracaoResponse buscarParaAdministracao(String email) {
+        exigirAdministrador();
+
+        var usuario = repository.findByEmailIgnoreCase(email.strip())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não encontrado"));
+
+        return paraAdministracao(usuario);
+    }
+
+    @Transactional
+    public UsuarioAdministracaoResponse promoverAdministrador(Long id) {
+        exigirAdministrador();
+
+        var usuario = repository.buscarPorIdParaAtualizar(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não encontrado"));
+
+        if (!Boolean.TRUE.equals(usuario.getAtivo())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "O usuário está inativo");
+        }
+
+        usuario.setPerfil(PerfilUsuario.ADMIN);
+        return paraAdministracao(usuario);
+    }
+
+    private void exigirAdministrador() {
+        if (usuarioAutenticadoService.buscar().getPerfil() != PerfilUsuario.ADMIN) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acesso restrito a administradores");
+        }
+    }
+
+    private UsuarioAdministracaoResponse paraAdministracao(Usuario usuario) {
+        return new UsuarioAdministracaoResponse(
+                usuario.getId(), usuario.getNome(), usuario.getEmail(), usuario.getPerfil(), usuario.getAtivo());
     }
 
     @Transactional(readOnly = true)

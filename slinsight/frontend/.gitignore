@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Relatorios e rastros dos testes de navegador
+playwright-report/
+test-results/
+playwright-report-demo/
+test-results-demo/

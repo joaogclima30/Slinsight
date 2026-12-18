@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'playwright-report', 'test-results', 'playwright-report-demo', 'test-results-demo']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -18,5 +18,9 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+  },
+  {
+    files: ['e2e/**/*.{ts,mjs}', 'playwright.config.ts', 'playwright.demo.config.ts', 'tests/**/*.ts'],
+    languageOptions: { globals: globals.node },
   },
 ])

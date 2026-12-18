@@ -1,15 +1,29 @@
-import { useEffect, useState } from 'react'
+import ApresentacaoProjeto from './components/ApresentacaoProjeto'
+import RecursosProjeto from './components/RecursosProjeto'
+import EntradaDemonstracao from './components/EntradaDemonstracao'
+import PainelDemonstracao from './components/PainelDemonstracao'
+import { demonstracaoAtiva, entrarDemonstracao, geracaoDemo, reiniciarDemonstracao, sairDemonstracao, SOMENTE_DEMONSTRACAO } from './demo/estado.ts'
+import { EVENTO_RESPOSTA_API } from './services/api'
+import { ErroApi } from './services/erros'
+import TituloPagina from './components/TituloPagina'
+import IndicadoresAdministrativos from './components/IndicadoresAdministrativos'
+import { Fragment, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { buscarUsuarioAtual, entrar, sair } from './services/auth'
 import type { UsuarioAutenticado } from './services/auth'
 import './App.css'
 import CadastroForm from './components/CadastroForm'
+import GestaoAdministradores from './components/GestaoAdministradores'
+import GestaoCategorias from './components/GestaoCategorias'
+import MapaRegional from './components/MapaRegional'
 import MinhasOcorrencias from './components/MinhasOcorrencias'
 import NovaOcorrenciaForm from './components/NovaOcorrenciaForm'
+import NavegacaoAdministrativa from './components/NavegacaoAdministrativa'
+import type { TelaPainel } from './components/NavegacaoAdministrativa'
 
 function mensagemDeErro(erro: unknown): string {
   if (erro instanceof TypeError) {
-    return 'Não foi possível conectar à API. Confira se ela está funcionando.'
+    return 'Não foi possível conectar à API. Tente novamente.'
   }
 
   return erro instanceof Error
@@ -20,25 +34,33 @@ function mensagemDeErro(erro: unknown): string {
 function App() {
   const [usuario, setUsuario] = useState<UsuarioAutenticado | null>(null)
   const [verificando, setVerificando] = useState(true)
+  const [versaoDemo, setVersaoDemo] = useState(0)
+  const emDemonstracao = demonstracaoAtiva()
+  const paginaPublica = !usuario && !emDemonstracao
   const [enviando, setEnviando] = useState(false)
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
   const [tela, setTela] = useState<'login' | 'cadastro'>('login')
   const [aviso, setAviso] = useState('')
-  const [novaOcorrenciaAberta, setNovaOcorrenciaAberta] = useState(false)
+  const [telaOcorrencias, setTelaOcorrencias] =
+      useState<TelaPainel | 'nova'>('lista')
+  const [telaAntesDaNova, setTelaAntesDaNova] = useState<TelaPainel>('lista')
   const [versaoLista, setVersaoLista] = useState(0)
   const [avisoOcorrencia, setAvisoOcorrencia] = useState('')
+  const telaPainel: TelaPainel = usuario?.perfil === 'ADMIN' && telaOcorrencias !== 'nova'
+      ? telaOcorrencias : 'lista'
 
   useEffect(() => {
     let ativo = true
+    const geracao = geracaoDemo()
 
     buscarUsuarioAtual()
         .then((usuarioAtual) => {
-          if (ativo) setUsuario(usuarioAtual)
+          if (ativo && geracao === geracaoDemo()) setUsuario(usuarioAtual)
         })
         .catch((falha: unknown) => {
-          if (ativo) setErro(mensagemDeErro(falha))
+          if (ativo && geracao === geracaoDemo()) setErro(mensagemDeErro(falha))
         })
         .finally(() => {
           if (ativo) setVerificando(false)
@@ -48,6 +70,73 @@ function App() {
       ativo = false
     }
   }, [])
+
+  useEffect(() => {
+    if (!usuario) return
+    const usuarioDaSessao = usuario
+    let ativo = true
+    let temporizador: number | null = null
+    let consultando = false
+    let repetir = false
+
+    function encerrarLocalmente(mensagem: string) {
+      setUsuario(null)
+      setSenha('')
+      setErro(mensagem)
+      setAviso('')
+      setAvisoOcorrencia('')
+      setTelaOcorrencias('lista')
+      setTela('login')
+    }
+
+    async function conferirSessao() {
+      if (!ativo) return
+      if (consultando) { repetir = true; return }
+      consultando = true
+      try {
+        const atual = await buscarUsuarioAtual()
+        if (!ativo) return
+        if (!atual) {
+          encerrarLocalmente('Sua sessão expirou. Entre novamente.')
+        } else if (atual.id !== usuarioDaSessao.id || atual.perfil !== usuarioDaSessao.perfil) {
+          setUsuario(atual)
+          setTelaOcorrencias('lista')
+          setVersaoLista((valor) => valor + 1)
+          setAvisoOcorrencia('Seu perfil foi atualizado. As opções de acesso foram ajustadas.')
+          setErro('')
+        } else if (atual.nome !== usuarioDaSessao.nome || atual.email !== usuarioDaSessao.email) {
+          setUsuario(atual)
+        }
+      } catch (falha: unknown) {
+        if (ativo && falha instanceof ErroApi && falha.status === 403) {
+          encerrarLocalmente(falha.message)
+        }
+        // Falha de rede não encerra uma sessão nem repete uma escrita.
+      } finally {
+        consultando = false
+        if (ativo && repetir) { repetir = false; agendar() }
+      }
+    }
+
+    function agendar() {
+      if (document.visibilityState !== 'visible' || temporizador !== null) return
+      temporizador = window.setTimeout(() => {
+        temporizador = null
+        void conferirSessao()
+      }, 80)
+    }
+
+    window.addEventListener(EVENTO_RESPOSTA_API, agendar)
+    window.addEventListener('focus', agendar)
+    document.addEventListener('visibilitychange', agendar)
+    return () => {
+      ativo = false
+      if (temporizador !== null) window.clearTimeout(temporizador)
+      window.removeEventListener(EVENTO_RESPOSTA_API, agendar)
+      window.removeEventListener('focus', agendar)
+      document.removeEventListener('visibilitychange', agendar)
+    }
+  }, [usuario])
 
   async function enviarLogin(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
@@ -69,6 +158,16 @@ function App() {
     }
   }
 
+  function voltarAoLoginPorSessaoExpirada() {
+    setUsuario(null)
+    setSenha('')
+    setErro('Sua sessão expirou. Entre novamente.')
+    setAviso('')
+    setAvisoOcorrencia('')
+    setTelaOcorrencias('lista')
+    setTela('login')
+  }
+
   async function encerrarSessao() {
     if (enviando) return
 
@@ -79,7 +178,7 @@ function App() {
     try {
       await sair()
       setUsuario(null)
-      setNovaOcorrenciaAberta(false)
+      setTelaOcorrencias('lista')
       setAvisoOcorrencia('')
       setVersaoLista(0)
       setTela('login')
@@ -92,9 +191,37 @@ function App() {
     }
   }
 
+  function abrirPerfilDemo(perfil: UsuarioAutenticado['perfil'], reiniciar = false) {
+    const atual = reiniciar ? reiniciarDemonstracao(perfil) : entrarDemonstracao(perfil)
+    setUsuario(atual)
+    setVerificando(false)
+    setTelaOcorrencias('lista')
+    setTelaAntesDaNova('lista')
+    setVersaoDemo((valor) => valor + 1)
+    setErro('')
+    setAviso('')
+    setSenha('')
+    setEmail('')
+    setAvisoOcorrencia(reiniciar ? 'Demonstração reiniciada.' : '')
+  }
+
+  function encerrarDemonstracao() {
+    sairDemonstracao()
+    setUsuario(null)
+    setTelaOcorrencias('lista')
+    setVersaoDemo((valor) => valor + 1)
+    setTela('login')
+    setErro('')
+    setAviso('')
+    setAvisoOcorrencia('')
+    setEmail('')
+    setSenha('')
+  }
+
   return (
-      <main className="pagina-acesso">
-        <section className="apresentacao" aria-labelledby="titulo-projeto">
+      <main className={`pagina-acesso${paginaPublica ? ' pagina-publica' : ''}`}>
+        <a className="pular-conteudo" href="#conteudo-principal">Pular para o conteúdo</a>
+        {paginaPublica ? <ApresentacaoProjeto /> : <section className="apresentacao" aria-labelledby="titulo-projeto">
           <span className="marca">SL INSIGHT</span>
 
           <div>
@@ -109,9 +236,9 @@ function App() {
           <p className="rodape-regiao">
             São Luís · São José de Ribamar · Paço do Lumiar · Raposa
           </p>
-        </section>
+        </section>}
 
-        <section className="area-formulario">
+        <section className="area-formulario" id="conteudo-principal" tabIndex={-1} aria-label="Área de acesso e ocorrências">
           <div
               className={
                 usuario
@@ -119,10 +246,16 @@ function App() {
                     : 'cartao-acesso'
               }
           >
+            {emDemonstracao && (
+                <PainelDemonstracao perfil={usuario?.perfil}
+                    aoTrocar={abrirPerfilDemo}
+                    aoReiniciar={() => abrirPerfilDemo(usuario?.perfil ?? 'CIDADAO', true)}
+                    aoSair={encerrarDemonstracao} />
+            )}
             {verificando ? (
                 <p role="status">Verificando sua sessão…</p>
             ) : usuario ? (
-                <>
+                <Fragment key={versaoDemo}>
                   <p className="etiqueta">ACESSO CONFIRMADO</p>
                   <h2>Olá, {usuario.nome}.</h2>
                   <p className="texto-secundario">
@@ -150,38 +283,41 @@ function App() {
                       </p>
                   )}
 
-                  {novaOcorrenciaAberta ? (
+                  {telaOcorrencias === 'nova' ? (
                       <NovaOcorrenciaForm
+                          aoSessaoExpirada={voltarAoLoginPorSessaoExpirada}
                           aoConcluir={() => {
-                            setNovaOcorrenciaAberta(false)
+                            setTelaOcorrencias('lista')
                             setVersaoLista((valor) => valor + 1)
                             setAvisoOcorrencia('Ocorrência registrada com sucesso!')
                           }}
                           aoCancelar={() => {
-                            setNovaOcorrenciaAberta(false)
+                            setTelaOcorrencias(telaAntesDaNova)
                           }}
                       />
                   ) : (
                       <>
+                        {usuario.perfil === 'ADMIN' && (
+                            <NavegacaoAdministrativa atual={telaPainel} bloqueado={enviando}
+                                aoSelecionar={(destino) => {
+                                  setErro('')
+                                  setAvisoOcorrencia('')
+                                  setTelaOcorrencias(destino)
+                                }} />
+                        )}
+
                         <div className="acoes-conta">
-                          <button
-                              type="button"
-                              disabled={enviando}
+                          <button type="button" disabled={enviando}
                               onClick={() => {
                                 setErro('')
                                 setAvisoOcorrencia('')
-                                setNovaOcorrenciaAberta(true)
-                              }}
-                          >
+                                setTelaAntesDaNova(telaPainel)
+                                setTelaOcorrencias('nova')
+                              }}>
                             Nova ocorrência
                           </button>
-
-                          <button
-                              type="button"
-                              className="botao-secundario"
-                              disabled={enviando}
-                              onClick={encerrarSessao}
-                          >
+                          <button type="button" className="botao-secundario"
+                              disabled={enviando} onClick={encerrarSessao}>
                             {enviando ? 'Saindo…' : 'Sair da conta'}
                           </button>
                         </div>
@@ -192,22 +328,31 @@ function App() {
                             </p>
                         )}
 
-                        <MinhasOcorrencias
-                            key={`${usuario.id}:${versaoLista}`}
-                            usuarioId={usuario.id}
-                            aoSessaoExpirada={() => {
-                              setUsuario(null)
-                              setSenha('')
-                              setErro('Sua sessão expirou. Entre novamente.')
-                              setAviso('')
-                              setAvisoOcorrencia('')
-                              setNovaOcorrenciaAberta(false)
-                              setTela('login')
-                            }}
-                        />
+                        {telaPainel === 'mapa' && (
+                            <MapaRegional aoSessaoExpirada={voltarAoLoginPorSessaoExpirada} />
+                        )}
+                        {telaPainel === 'indicadores' && (
+                            <IndicadoresAdministrativos aoSessaoExpirada={voltarAoLoginPorSessaoExpirada} />
+                        )}
+                        {telaPainel === 'categorias' && (
+                            <GestaoCategorias aoSessaoExpirada={voltarAoLoginPorSessaoExpirada} />
+                        )}
+                        {telaPainel === 'administradores' && (
+                            <GestaoAdministradores aoSessaoExpirada={voltarAoLoginPorSessaoExpirada} />
+                        )}
+                        {(telaPainel === 'lista' || telaPainel === 'fila') && (
+                            <MinhasOcorrencias
+                                key={`${usuario.id}:${versaoLista}:${telaPainel}`}
+                                usuarioId={usuario.id}
+                                administrativa={telaPainel === 'fila'}
+                                aoSessaoExpirada={voltarAoLoginPorSessaoExpirada}
+                            />
+                        )}
                       </>
                   )}
-                </>
+                </Fragment>
+            ) : SOMENTE_DEMONSTRACAO || emDemonstracao ? (
+                <EntradaDemonstracao somente aoEntrar={abrirPerfilDemo} />
             ) : tela === 'cadastro' ? (
                 <CadastroForm
                     aoConcluir={(emailCadastrado) => {
@@ -226,7 +371,7 @@ function App() {
             ) : (
                 <>
                   <p className="etiqueta">BEM-VINDO AO SL INSIGHT</p>
-                  <h2>Entre na sua conta</h2>
+                  <TituloPagina nivel="h2">Entre na sua conta</TituloPagina>
                   <p className="texto-secundario">
                     Use seu e-mail e senha para continuar.
                   </p>
@@ -287,10 +432,12 @@ function App() {
                   >
                     Ainda não tenho conta — cadastrar
                   </button>
+                  <EntradaDemonstracao aoEntrar={abrirPerfilDemo} bloqueado={enviando} />
                 </>
             )}
           </div>
         </section>
+        {paginaPublica && <RecursosProjeto />}
       </main>
   )
 }

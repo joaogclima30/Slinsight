@@ -1,3 +1,7 @@
+import { MUNICIPIOS_DEMO } from '../demo/dados.ts'
+import { demonstracaoAtiva } from '../demo/estado.ts'
+import TituloPagina from './TituloPagina'
+import { ErroApi, erroDeLeitura } from '../services/erros'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import MapaLocalizacao from './MapaLocalizacao'
@@ -6,13 +10,14 @@ import { listarCategoriasAtivas } from '../services/categorias'
 import type { Categoria } from '../services/categorias'
 import { criarLocalizacao, ErroLocalizacao } from '../services/localizacoes'
 import type { NovaLocalizacao } from '../services/localizacoes'
-import { criarOcorrencia } from '../services/ocorrencias'
+import { criarOcorrencia, ErroOcorrencias } from '../services/ocorrencias'
 import BuscaEndereco from './BuscaEndereco'
 import { consultarCep } from '../services/enderecos'
 
 type Props = {
     aoConcluir: () => void
     aoCancelar: () => void
+    aoSessaoExpirada: () => void
 }
 
 type Operacao = {
@@ -31,13 +36,14 @@ const municipios = [
     'Raposa',
 ]
 
-export default function NovaOcorrenciaForm({aoConcluir, aoCancelar,}: Props) {
+export default function NovaOcorrenciaForm({ aoConcluir, aoCancelar, aoSessaoExpirada }: Props) {
     const [categorias, setCategorias] = useState<Categoria[]>([])
     const [carregando, setCarregando] = useState(true)
     const [enviando, setEnviando] = useState(false)
     const [preparado, setPreparado] = useState(false)
     const [ponto, setPonto] = useState<PontoMapa | null>(null)
     const [erro, setErro] = useState('')
+    const [statusErro, setStatusErro] = useState<number | null>(null)
     const [localConfirmado, setLocalConfirmado] = useState(false)
     const [municipioSelecionado, setMunicipioSelecionado] = useState('')
     const [versaoMapa, setVersaoMapa] = useState(0)
@@ -92,7 +98,8 @@ export default function NovaOcorrenciaForm({aoConcluir, aoCancelar,}: Props) {
         } catch (falha: unknown) {
             if (!controller.signal.aborted) {
                 setCepValidado('')
-                setErroCep(falha instanceof Error ? falha.message : 'Não foi possível consultar o CEP.')
+                setErroCep(erroDeLeitura(falha).message)
+                setStatusErro(falha instanceof ErroApi ? falha.status : null)
             }
         } finally {
             if (!controller.signal.aborted) {
@@ -125,10 +132,9 @@ export default function NovaOcorrenciaForm({aoConcluir, aoCancelar,}: Props) {
             .catch((falha: unknown) => {
                 if (controller.signal.aborted) return
 
+                setStatusErro(falha instanceof ErroApi ? falha.status : null)
                 setErro(
-                    falha instanceof Error
-                        ? falha.message
-                        : 'Não foi possível carregar as categorias.',
+                    erroDeLeitura(falha).message,
                 )
             })
             .finally(() => {
@@ -146,6 +152,7 @@ export default function NovaOcorrenciaForm({aoConcluir, aoCancelar,}: Props) {
         if (envioEmAndamento.current || carregando || consultandoCep) return
 
         setErro('')
+        setStatusErro(null)
 
         if (!operacao.current) {
             if (cep.length !== 8 || cepValidado !== cep) {
@@ -230,6 +237,19 @@ export default function NovaOcorrenciaForm({aoConcluir, aoCancelar,}: Props) {
 
             aoConcluir()
         } catch (falha: unknown) {
+            setStatusErro(falha instanceof ErroApi ? falha.status : null)
+            const categoriaInativa = falha instanceof ErroOcorrencias && falha.categoriaInativa
+            if (categoriaInativa) {
+                // Este 409 rejeitou a criação antes de gravar a ocorrência.
+                operacao.current = null
+                setPreparado(false)
+                setCategorias((anteriores) => anteriores.filter((item) => item.id !== atual.categoriaId))
+                try {
+                    setCategorias(await listarCategoriasAtivas())
+                } catch {
+                    // A categoria rejeitada já foi removida; as demais continuam disponíveis.
+                }
+            }
             // A localização foi rejeitada antes de criar a ocorrência.
             // Permite corrigir os dados e escolher outro ponto.
             if (
@@ -243,7 +263,9 @@ export default function NovaOcorrenciaForm({aoConcluir, aoCancelar,}: Props) {
             }
 
             setErro(
-                falha instanceof TypeError
+                categoriaInativa
+                    ? 'A categoria escolhida foi desativada. Selecione outra categoria para continuar.'
+                    : falha instanceof TypeError
                     ? 'Não foi possível confirmar o envio. Tente novamente.'
                     : falha instanceof Error
                         ? falha.message
@@ -256,11 +278,22 @@ export default function NovaOcorrenciaForm({aoConcluir, aoCancelar,}: Props) {
     }
 
     return (
-        <section className="nova-ocorrencia">
-            <h3>Nova ocorrência</h3>
+        <section className="nova-ocorrencia" aria-labelledby="titulo-nova-ocorrencia">
+            <TituloPagina id="titulo-nova-ocorrencia">Nova ocorrência</TituloPagina>
             <p className="texto-secundario">
                 Conte o que aconteceu, informe o endereço e confirme o resultado no mapa.
             </p>
+
+            {demonstracaoAtiva() && (
+                <details className="alternativa-mapa">
+                    <summary>CEPs fictícios para testar os quatro municípios</summary>
+                    <ul>
+                        {MUNICIPIOS_DEMO.map(({ cidade, cep }) => (
+                            <li key={cep}>{cidade}: <strong>{cep.slice(0, 5)}-{cep.slice(5)}</strong> (número 15, opcional)</li>
+                        ))}
+                    </ul>
+                </details>
+            )}
 
             {carregando && (
                 <p role="status">Carregando categorias…</p>
@@ -320,6 +353,8 @@ export default function NovaOcorrenciaForm({aoConcluir, aoCancelar,}: Props) {
                         <div className="linha-cep">
                             <input id="novo-cep" name="cep" required inputMode="numeric"
                                 autoComplete="postal-code" placeholder="00000-000" maxLength={9}
+                                aria-invalid={Boolean(erroCep)}
+                                aria-describedby={erroCep ? 'erro-cep' : avisoCep ? 'aviso-cep' : undefined}
                                 value={cep.length > 5 ? `${cep.slice(0, 5)}-${cep.slice(5)}` : cep}
                                 onChange={(evento) => alterarCep(evento.target.value)}
                                 onBlur={() => { if (cep.length === 8) void preencherPorCep() }} />
@@ -329,8 +364,8 @@ export default function NovaOcorrenciaForm({aoConcluir, aoCancelar,}: Props) {
                                 {consultandoCep ? 'Consultando…' : cep === cepValidado ? 'CEP consultado' : 'Consultar CEP'}
                             </button>
                         </div>
-                        {erroCep && <span className="mensagem-erro" role="alert">{erroCep}</span>}
-                        {avisoCep && <span className="ajuda-campo" role="status">{avisoCep}</span>}
+                        {erroCep && <span id="erro-cep" className="mensagem-erro" role="alert">{erroCep}</span>}
+                        {avisoCep && <span id="aviso-cep" className="ajuda-campo" role="status">{avisoCep}</span>}
                     </div>
 
                     <div className="campo">
@@ -399,6 +434,7 @@ export default function NovaOcorrenciaForm({aoConcluir, aoCancelar,}: Props) {
                 </fieldset>
 
                 <BuscaEndereco
+                    aoSessaoExpirada={aoSessaoExpirada}
                     key={JSON.stringify([cepValidado, municipioSelecionado, logradouro, numero, bairro])}
                     endereco={{ cep: cepValidado, municipio: municipioSelecionado, logradouro, numero, bairro }}
                     bloqueado={enviando || preparado || carregando || consultandoCep || cepValidado !== cep}
@@ -449,6 +485,10 @@ export default function NovaOcorrenciaForm({aoConcluir, aoCancelar,}: Props) {
                     <p className="mensagem-erro" role="alert">{erro}</p>
                 )}
 
+                {statusErro === 401 && (
+                    <button type="button" onClick={aoSessaoExpirada}>Voltar ao login</button>
+                )}
+
                 {preparado && !enviando && (
                     <p className="texto-secundario">
                         Os dados deste envio foram preservados. Tente novamente
@@ -482,7 +522,7 @@ export default function NovaOcorrenciaForm({aoConcluir, aoCancelar,}: Props) {
                 disabled={enviando}
                 onClick={aoCancelar}
             >
-                Voltar à lista
+                Voltar à tela anterior
             </button>
         </section>
     )

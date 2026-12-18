@@ -7,6 +7,16 @@ public record EnderecoEncontradoResponse(
         String endereco,
         String municipio,
         BigDecimal latitude,
-        BigDecimal longitude
+        BigDecimal longitude,
+        boolean numeroLocalizado
 ) {
+    public EnderecoEncontradoResponse(
+            String identificador,
+            String endereco,
+            String municipio,
+            BigDecimal latitude,
+            BigDecimal longitude
+    ) {
+        this(identificador, endereco, municipio, latitude, longitude, false);
+    }
 }

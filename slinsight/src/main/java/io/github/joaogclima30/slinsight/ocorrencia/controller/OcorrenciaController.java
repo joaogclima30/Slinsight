@@ -51,13 +51,14 @@ public class OcorrenciaController {
             @RequestParam(required = false) Long usuarioId,
             @RequestParam(required = false) Long categoriaId,
             @RequestParam(required = false) StatusOcorrencia status,
+            @RequestParam(required = false) String busca,
             @PageableDefault(
                     size = 10,
                     sort = {"criadoEm", "id"},
                     direction = Sort.Direction.DESC) Pageable pageable) {
 
         return PaginaResponse.de(
-                service.listar(usuarioId, categoriaId, status, pageable));
+                service.listar(usuarioId, categoriaId, status, busca, pageable));
     }
 
     @GetMapping("/mapa")

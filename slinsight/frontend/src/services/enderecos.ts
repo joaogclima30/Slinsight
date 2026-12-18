@@ -1,18 +1,18 @@
+import { requisitarApi } from './api'
+import { ErroApi } from './erros'
 export type EnderecoEncontrado = {
     identificador: string
     endereco: string
     municipio: string
     latitude: number
     longitude: number
+    numeroLocalizado: boolean
 }
 
-export class ErroBuscaEndereco extends Error {
-    readonly status: number
-
+export class ErroBuscaEndereco extends ErroApi {
     constructor(mensagem: string, status: number) {
-        super(mensagem)
+        super(mensagem, status)
         this.name = 'ErroBuscaEndereco'
-        this.status = status
     }
 }
 
@@ -69,7 +69,7 @@ export async function buscarEnderecos(
 }
 
 async function consultar<T>(url: string, signal?: AbortSignal): Promise<T> {
-    const resposta = await fetch(
+    const resposta = await requisitarApi(
         url,
         {
             credentials: 'same-origin',

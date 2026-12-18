@@ -29,17 +29,19 @@ class OcorrenciaMapaRequestTests extends RequestSpecSupport {
     private final GradeGeografica.Celula celula =
             GradeGeografica.localizar(-2.636265, -44.272003);
 
+    private Cliente admin;
     private Cliente autor;
+    private long adminId;
     private long categoriaId;
     private long ocorrenciaOutro;
 
     @BeforeEach
     void preparar() {
-        usuario("admin@example.com", "ADMIN");
+        adminId = usuario("admin@example.com", "ADMIN");
         usuario("autor@example.com", "CIDADAO");
         usuario("outro@example.com", "CIDADAO");
 
-        var admin = login("admin@example.com");
+        admin = login("admin@example.com");
         autor = login("autor@example.com");
         var outro = login("outro@example.com");
 
@@ -59,10 +61,10 @@ class OcorrenciaMapaRequestTests extends RequestSpecSupport {
     }
 
     @Test
-    @DisplayName("quando cidadão consulta o mapa, então agrupa autores diferentes sem expor dados privados")
+    @DisplayName("quando administrador consulta o mapa, então agrupa autores diferentes sem expor dados privados")
     void deveRetornarGrupoRegionalSemDadosPrivados() {
         var resposta = esperar(
-                autor.enviar("GET", AREA, null),
+                admin.enviar("GET", AREA, null),
                 200
         );
 
@@ -110,7 +112,7 @@ class OcorrenciaMapaRequestTests extends RequestSpecSupport {
                 "Endereço privado"
         );
 
-        // Participar da contagem não libera a consulta individual.
+        // O cidadão continua sem acesso à ocorrência de outro autor.
         esperar(
                 autor.enviar(
                         "GET",
@@ -119,6 +121,20 @@ class OcorrenciaMapaRequestTests extends RequestSpecSupport {
                 ),
                 403
         );
+    }
+
+    @Test
+    @DisplayName("quando cidadão consulta o mapa, então retorna 403")
+    void deveRestringirMapaAAdministradores() {
+        esperar(autor.enviar("GET", AREA, null), 403);
+    }
+
+    @Test
+    @DisplayName("quando administrador é rebaixado durante a sessão, então perde acesso ao mapa")
+    void deveBloquearAcessoAposRebaixamento() {
+        db.update("update usuarios set perfil='CIDADAO' where id=?", adminId);
+
+        esperar(admin.enviar("GET", AREA, null), 403);
     }
 
     @Test
@@ -143,7 +159,7 @@ class OcorrenciaMapaRequestTests extends RequestSpecSupport {
             "latitudeMin=abc&latitudeMax=-2.40&longitudeMin=-44.42&longitudeMax=-44.02"
     })
     void deveRejeitarParametrosInvalidos(String parametros) {
-        var resposta = autor.enviar(
+        var resposta = admin.enviar(
                 "GET",
                 "/ocorrencias/mapa?" + parametros,
                 null
@@ -159,7 +175,7 @@ class OcorrenciaMapaRequestTests extends RequestSpecSupport {
     @DisplayName("quando consulta área sem ocorrências atendidas, então retorna 200 com lista vazia")
     void deveRetornarListaVazia() {
         var resposta = esperar(
-                autor.enviar(
+                admin.enviar(
                         "GET",
                         "/ocorrencias/mapa"
                                 + "?latitudeMin=-23.60"

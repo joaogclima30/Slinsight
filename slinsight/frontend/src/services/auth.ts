@@ -1,3 +1,6 @@
+import { requisitarApi } from './api'
+import { ErroApi } from './erros'
+
 export type UsuarioAutenticado = {
     id: number
     nome: string
@@ -12,7 +15,7 @@ type TokenCsrf = {
 }
 
 export async function buscarCsrf(): Promise<TokenCsrf> {
-    const resposta = await fetch('/api/csrf', {
+    const resposta = await requisitarApi('/api/csrf', {
         credentials: 'same-origin',
         cache: 'no-store',
         headers: {
@@ -21,8 +24,8 @@ export async function buscarCsrf(): Promise<TokenCsrf> {
     })
 
     if (!resposta.ok) {
-        throw new Error(
-            'Não foi possível preparar a conexão segura. Tente novamente.',
+        throw new ErroApi(
+            'Não foi possível preparar a conexão segura. Tente novamente.', resposta.status,
         )
     }
 
@@ -31,7 +34,7 @@ export async function buscarCsrf(): Promise<TokenCsrf> {
 
 export async function buscarUsuarioAtual():
     Promise<UsuarioAutenticado | null> {
-    const resposta = await fetch('/api/usuarios/me', {
+    const resposta = await requisitarApi('/api/usuarios/me', {
         credentials: 'same-origin',
         cache: 'no-store',
         headers: {
@@ -44,7 +47,7 @@ export async function buscarUsuarioAtual():
     }
 
     if (resposta.status === 403) {
-        throw new Error('Sua conta não tem acesso à aplicação.')
+        throw new ErroApi('Sua conta não tem acesso à aplicação.', 403)
     }
 
     if (!resposta.ok) {
@@ -64,7 +67,7 @@ export async function entrar(
     formulario.set('email', email.trim())
     formulario.set('senha', senha)
 
-    const resposta = await fetch('/api/auth/login', {
+    const resposta = await requisitarApi('/api/auth/login', {
         method: 'POST',
         credentials: 'same-origin',
         headers: {
@@ -102,7 +105,7 @@ export async function entrar(
 export async function sair(): Promise<void> {
     const csrf = await buscarCsrf()
 
-    const resposta = await fetch('/api/auth/logout', {
+    const resposta = await requisitarApi('/api/auth/logout', {
         method: 'POST',
         credentials: 'same-origin',
         headers: {
@@ -131,7 +134,7 @@ export async function cadastrarUsuario(
 ): Promise<void> {
     const csrf = await buscarCsrf()
 
-    const resposta = await fetch('/api/usuarios', {
+    const resposta = await requisitarApi('/api/usuarios', {
         method: 'POST',
         credentials: 'same-origin',
         headers: {
@@ -178,4 +181,3 @@ export async function cadastrarUsuario(
         'Não foi possível criar sua conta. Tente novamente.',
     )
 }
-

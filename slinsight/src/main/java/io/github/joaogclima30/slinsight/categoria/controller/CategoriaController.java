@@ -42,6 +42,11 @@ public class CategoriaController {
         return service.atualizar(id, request);
     }
 
+    @PatchMapping("/{id}/ativar")
+    public CategoriaResponse ativar(@PathVariable Long id) {
+        return service.ativar(id);
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> desativar(@PathVariable Long id) {
         service.desativar(id);

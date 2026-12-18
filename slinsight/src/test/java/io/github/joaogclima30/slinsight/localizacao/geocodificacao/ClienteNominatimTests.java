@@ -327,10 +327,12 @@ class ClienteNominatimTests {
         var pedido = new io.github.joaogclima30.slinsight.localizacao.dto.BuscaEnderecoDetalhadoRequest(
                 "Rua do Sol", "15", "Centro", "São Luís", "65000100");
         var resultado = cliente.buscarPorEndereco(pedido);
-        assertThat(parametrosRecebidos()).containsEntry("street", "15 Rua do Sol")
-                .containsEntry("city", "São Luís").containsEntry("postalcode", "65000100")
-                .containsEntry("addressdetails", "1").containsEntry("countrycodes", "br")
-                .doesNotContainKey("q");
+        assertThat(parametrosRecebidos())
+                .containsEntry("street", "15 Rua do Sol")
+                .containsEntry("city", "São Luís")
+                .containsEntry("addressdetails", "1")
+                .containsEntry("countrycodes", "br")
+                .doesNotContainKeys("q", "postalcode");
         assertThat(resultado.getFirst().componentes()).containsEntry("road", "Rua do Sol")
                 .containsEntry("postcode", "65000-100");
         assertThat(chamadas.get()).isEqualTo(1);

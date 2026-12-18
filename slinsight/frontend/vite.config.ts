@@ -1,7 +1,8 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  base: mode === 'demo' ? process.env.SLINSIGHT_DEMO_BASE || '/' : '/',
   plugins: [react()],
 
   server: {
@@ -16,4 +17,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))

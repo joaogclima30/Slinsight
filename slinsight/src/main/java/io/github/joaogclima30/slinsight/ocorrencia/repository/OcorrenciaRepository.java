@@ -13,6 +13,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import io.github.joaogclima30.slinsight.ocorrencia.repository.projection.OcorrenciaMapaProjection;
 
 import java.math.BigDecimal;
+import io.github.joaogclima30.slinsight.ocorrencia.dto.PontoOcorrenciaResponse;
 import java.util.List;
 import java.util.Optional;
 
@@ -49,4 +50,16 @@ public interface OcorrenciaRepository
                                                   @Param("latitudeMaxima") BigDecimal latitudeMaxima,
                                                   @Param("longitudeMinima") BigDecimal longitudeMinima,
                                                   @Param("longitudeMaxima") BigDecimal longitudeMaxima);
+    @Query("""
+            select new io.github.joaogclima30.slinsight.ocorrencia.dto.PontoOcorrenciaResponse(
+                o.id, l.latitude, l.longitude, l.cidade, c.id, c.nome, o.status, o.criadoEm
+            )
+            from Ocorrencia o join o.localizacao l join o.categoria c
+            where o.criadoEm >= :inicio and o.criadoEm < :fim
+            order by o.id
+            """)
+    List<PontoOcorrenciaResponse> buscarPontosExatos(
+            @Param("inicio") java.time.Instant inicio,
+            @Param("fim") java.time.Instant fim);
+
 }

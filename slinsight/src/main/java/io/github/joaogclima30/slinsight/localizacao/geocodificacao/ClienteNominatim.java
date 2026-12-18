@@ -127,16 +127,19 @@ public class ClienteNominatim {
         var limites = areaAtendimento.limites();
         String viewbox = limites.longitudeMinima() + "," + limites.latitudeMaxima() + ","
                 + limites.longitudeMaxima() + "," + limites.latitudeMinima();
-        String rua = pesquisa.numero().isBlank() ? pesquisa.logradouro()
-                : pesquisa.numero() + " " + pesquisa.logradouro();
+        String logradouro = NomeLogradouro.paraBusca(pesquisa.logradouro());
+        String rua = pesquisa.numero().isBlank()
+                ? logradouro
+                : pesquisa.numero() + " " + logradouro;
         return UriComponentsBuilder.fromUri(properties.getBaseUrl()).pathSegment("search")
                 .queryParam("street", "{rua}").queryParam("city", "{cidade}")
-                .queryParam("state", "Maranhão").queryParam("postalcode", "{cep}")
+                .queryParam("state", "Maranhão")
                 .queryParam("format", "jsonv2").queryParam("addressdetails", "1")
                 .queryParam("countrycodes", "br").queryParam("viewbox", viewbox)
                 .queryParam("bounded", "1").queryParam("limit", "5")
-                .encode().buildAndExpand(Map.of("rua", rua, "cidade", pesquisa.municipio(),
-                        "cep", pesquisa.cep())).toUri();
+                .encode()
+                .buildAndExpand(Map.of("rua", rua, "cidade", pesquisa.municipio()))
+                .toUri();
     }
 
     private List<EnderecoProvedor> interpretar(String corpo) {

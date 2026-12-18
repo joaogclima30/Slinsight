@@ -27,6 +27,19 @@ class CategoriaRequestTests extends RequestSpecSupport {
         assertThat(contar("categorias")).isEqualTo(1);
     }
 
+    @Test
+    void reativacaoRestritaPreservaCategoria() {
+        long id = categoria(admin);
+        String rota = "/categorias/" + id + "/ativar";
+        esperar(admin.enviar("DELETE", "/categorias/" + id, null), 204);
+        esperar(cidadao.enviar("PATCH", rota, null), 403);
+        esperar(admin.enviar("PATCH", rota, null, false, Map.of()), 403);
+        assertThat(objeto(esperar(admin.enviar("PATCH", rota, null), 200)))
+                .containsEntry("nome", "Iluminação")
+                .containsEntry("ativo", true);
+        assertThat(contar("categorias")).isEqualTo(1);
+    }
+
     @ParameterizedTest(name = "quando cidadão tenta {0}, então retorna 403 sem alterar categoria")
     @ValueSource(strings = {"POST", "PUT", "DELETE", "PATCH"})
     void escritaRestrita(String metodo) {

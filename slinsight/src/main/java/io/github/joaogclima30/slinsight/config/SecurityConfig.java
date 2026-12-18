@@ -33,6 +33,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/usuarios")
                         .permitAll()
 
+                        .requestMatchers("/usuarios/administracao/**")
+                        .hasRole("ADMIN")
+
                         .requestMatchers(HttpMethod.POST, "/categorias", "/categorias/**")
                         .hasRole("ADMIN")
 
@@ -46,6 +49,9 @@ public class SecurityConfig {
                         .hasRole("ADMIN")
 
                         .requestMatchers(HttpMethod.PATCH, "/ocorrencias/*/status")
+                        .hasRole("ADMIN")
+
+                        .requestMatchers("/ocorrencias/mapa", "/ocorrencias/administracao/**")
                         .hasRole("ADMIN")
 
                         .anyRequest()

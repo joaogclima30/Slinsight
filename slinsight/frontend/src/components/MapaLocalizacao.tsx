@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import AcessibilidadeMapa from './AcessibilidadeMapa'
+import type { Map } from 'leaflet'
+import { useEffect, useId, useRef, useState } from 'react'
 import { latLng } from 'leaflet'
 import {
     Circle,
@@ -90,6 +92,8 @@ export default function MapaLocalizacao({
                                             bloqueado = false,
                                             permitirGeolocalizacao = true,
                                         }: Props) {
+    const mapa = useRef<Map | null>(null)
+    const instrucoesId = useId()
     const [localizando, setLocalizando] = useState(false)
     const [erro, setErro] = useState('')
     const [estimativa, setEstimativa] = useState<Estimativa | null>(null)
@@ -274,7 +278,13 @@ export default function MapaLocalizacao({
                 </p>
             )}
 
+            <p className="instrucao-mapa" id={instrucoesId}>
+                No mapa, use as setas para mover e + ou − para ajustar o zoom.
+                Pressione Tab para sair. Para escolher sem clicar, mova o mapa e selecione o centro indicado pela cruz.
+            </p>
+            <div className="area-mapa">
             <MapContainer
+                ref={mapa}
                 className="mapa-localizacao"
                 center={[-2.60, -44.20]}
                 zoom={11}
@@ -292,6 +302,7 @@ export default function MapaLocalizacao({
                     maxZoom={19}
                 />
 
+                <AcessibilidadeMapa nome="Mapa para escolher o local da ocorrência" descricaoId={instrucoesId} />
                 <CapturarClique
                     aoSelecionar={selecionarNoMapa}
                     bloqueado={bloqueado || localizando}
@@ -332,6 +343,19 @@ export default function MapaLocalizacao({
                     </CircleMarker>
                 )}
             </MapContainer>
+            <span className="centro-mapa" aria-hidden="true">+</span>
+            </div>
+            <button type="button" className="botao-secundario"
+                disabled={bloqueado || localizando}
+                onClick={() => {
+                    const centro = mapa.current?.getCenter()
+                    if (centro) selecionarNoMapa({
+                        latitude: Number(centro.lat.toFixed(6)),
+                        longitude: Number(centro.lng.toFixed(6)),
+                    })
+                }}>
+                Selecionar o centro do mapa
+            </button>
 
             <p className="situacao-mapa" role="status">
                 {bloqueado
@@ -339,7 +363,7 @@ export default function MapaLocalizacao({
                     : localizando
                         ? 'Aguardando novas leituras do dispositivo…'
                         : ponto
-                            ? 'Ponto selecionado. Clique em outro local para ajustar.'
+                            ? 'Ponto selecionado. Clique em outro local ou selecione o centro do mapa para ajustar.'
                             : estimativa
                                 ? 'Estimativa exibida. Clique no mapa para selecionar o problema.'
                                 : 'Nenhum local selecionado.'}

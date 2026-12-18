@@ -243,6 +243,14 @@ public class OcorrenciaService {
     }
 
     public Page<OcorrenciaResponse> listar(Long usuarioId, Long categoriaId, StatusOcorrencia status, Pageable pageable) {
+        return listar(usuarioId, categoriaId, status, null, pageable);
+    }
+
+    public Page<OcorrenciaResponse> listar(Long usuarioId, Long categoriaId, StatusOcorrencia status, String busca, Pageable pageable) {
+        if (busca != null && busca.length() > 200) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A busca deve ter até 200 caracteres");
+        }
+
         if (usuarioId != null && usuarioId <= 0) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
@@ -268,7 +276,7 @@ public class OcorrenciaService {
             usuarioId = usuarioAutenticado.getId();
         }
 
-        var filtros = OcorrenciaSpecification.comFiltros(usuarioId, categoriaId, status);
+        var filtros = OcorrenciaSpecification.comFiltros(usuarioId, categoriaId, status, busca);
 
         return repository.findAll(filtros, pageable)
                 .map(this::paraResponse);

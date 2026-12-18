@@ -75,6 +75,75 @@ class OcorrenciaConsultaRequestTests extends RequestSpecSupport {
         assertThat(registros).extracting(h -> h.get("statusNovo")).containsExactly("ABERTA", "EM_ANALISE");
     }
 
+    @Test
+    void buscaTituloSemAcentosCombinaStatusEAutorAntesDePaginar() {
+        db.update("update ocorrencias set titulo='Lâmpada apagada na rua' where id=?", primeira);
+        db.update("update ocorrencias set titulo='LAMPADA acesa na praça' where id=?", segunda);
+        db.update("update ocorrencias set titulo='Lâmpada de outro autor' where id=?", terceira);
+        var minhas = esperar(autor.enviar("GET", busca(" LAMPADA "), null), 200);
+        assertThat(total(minhas)).isEqualTo(2);
+        assertThat(ids(minhas)).containsExactly(segunda, primeira);
+        var analise = esperar(autor.enviar("GET", busca("lâmpada") + "&status=EM_ANALISE", null), 200);
+        assertThat(ids(analise)).containsExactly(primeira);
+        assertThat(total(esperar(admin.enviar("GET", busca("lampada"), null), 200))).isEqualTo(3);
+    }
+
+    @Test
+    void buscaProtocoloExatoComOuSemCerquilhaETituloNumerico() {
+        assertThat(ids(esperar(autor.enviar("GET", busca("#" + primeira), null), 200))).containsExactly(primeira);
+        assertThat(ids(esperar(autor.enviar("GET", busca(String.valueOf(primeira)), null), 200))).containsExactly(primeira);
+        assertThat(total(esperar(autor.enviar("GET", busca("#" + primeira) + "&status=RESOLVIDA", null), 200))).isZero();
+        db.update("update ocorrencias set titulo='Reparo na rua 1900' where id=?", segunda);
+        assertThat(ids(esperar(autor.enviar("GET", busca("1900"), null), 200))).containsExactly(segunda);
+        assertThat(total(esperar(autor.enviar("GET", busca("#999999999999999999999999999"), null), 200))).isZero();
+    }
+
+    @Test
+    void caracteresEspeciaisSaoLiteraisENaoExpandemABusca() {
+        db.update("update ocorrencias set titulo=? where id=?", "Serviço 100%_! urgente", primeira);
+        assertThat(ids(esperar(autor.enviar("GET", busca("%_!"), null), 200))).containsExactly(primeira);
+        assertThat(total(esperar(autor.enviar("GET", busca("' OR 1=1 --"), null), 200))).isZero();
+        db.update("update ocorrencias set titulo=? where id=?", "Iluminação em Unicode decomposto", primeira);
+        assertThat(ids(esperar(autor.enviar("GET", busca("iluminacao"), null), 200))).containsExactly(primeira);
+    }
+
+    @Test
+    void buscaNaoRevelaTituloOuProtocoloDeOutroCidadao() {
+        db.update("update ocorrencias set titulo='Exclusivo de outro autor' where id=?", terceira);
+        assertThat(total(esperar(autor.enviar("GET", busca("Exclusivo"), null), 200))).isZero();
+        assertThat(total(esperar(autor.enviar("GET", busca("#" + terceira), null), 200))).isZero();
+        long outroId = db.queryForObject("select usuario_id from ocorrencias where id=?", Long.class, terceira);
+        esperar(autor.enviar("GET", busca("#" + terceira) + "&usuarioId=" + outroId, null), 403);
+        assertThat(total(esperar(admin.enviar("GET", busca("#" + terceira) + "&usuarioId=" + autorId, null), 200))).isZero();
+        esperar(anonimo().enviar("GET", busca("Poste"), null), 401);
+    }
+
+    @Test
+    void paginacaoConsideraTodosOsResultadosDaBusca() {
+        long local = localizacao(autor);
+        for (int indice = 0; indice < 12; indice++) {
+            long criada = ocorrencia(autor, cat, local);
+            db.update("update ocorrencias set titulo='Fila iluminação', criado_em='2026-01-01T12:00:00Z' where id=?", criada);
+        }
+        var a = esperar(autor.enviar("GET", busca("fila ILUMINACAO") + "&status=ABERTA&page=0&size=10", null), 200);
+        var b = esperar(autor.enviar("GET", busca("fila ILUMINACAO") + "&status=ABERTA&page=1&size=10", null), 200);
+        assertThat(total(a)).isEqualTo(12);
+        assertThat(total(b)).isEqualTo(12);
+        assertThat(ids(a)).hasSize(10);
+        assertThat(ids(b)).hasSize(2).doesNotContainAnyElementsOf(ids(a));
+    }
+
+    @Test
+    void buscaEmBrancoNaoFiltraETextoLongoERetornadoComoErroDeValidacao() {
+        assertThat(total(esperar(autor.enviar("GET", busca("   "), null), 200))).isEqualTo(2);
+        esperar(autor.enviar("GET", busca("a".repeat(201)), null), 400);
+        assertThat(contar("ocorrencias")).isEqualTo(3);
+    }
+
+    private String busca(String termo) {
+        return "/ocorrencias/listar?busca=" + java.net.URLEncoder.encode(termo, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
     private long total(java.net.http.HttpResponse<String> r) { return ((Number) objeto(r).get("totalElementos")).longValue(); }
     @SuppressWarnings("unchecked")
     private List<Long> ids(java.net.http.HttpResponse<String> r) {

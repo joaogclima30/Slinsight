@@ -1,315 +1,181 @@
 # SL Insight
 
-**Ocorrências urbanas, acompanhamento transparente e dados para entender a cidade.**
+**Registro, atendimento e acompanhamento de ocorrências urbanas em São Luís e região.**
 
-O SL Insight é uma plataforma de registro e acompanhamento de problemas urbanos, como falhas na iluminação pública e situações que precisam de atendimento. O cidadão informa o problema e sua localização; a administração acompanha a ocorrência, atualiza seu status e mantém um histórico das ações.
+O SL Insight é um projeto de portfólio que conecta o relato de um problema urbano ao acompanhamento do atendimento. O cidadão descreve a ocorrência, confirma a localização no mapa e consulta o histórico. A administração organiza a fila, atualiza o status e acompanha a distribuição das demandas por meio de mapas e indicadores.
 
-A visão do produto reúne uma API, uma interface web responsiva, um mapa de ocorrências e um dashboard de indicadores.
+O projeto atende quatro municípios do Maranhão: **São Luís, São José de Ribamar, Paço do Lumiar e Raposa**.
 
-> **Estado do projeto:** backend em desenvolvimento, com os principais fluxos implementados. Frontend, mapa, dashboard e publicação fazem parte da evolução planejada. A ampliação dos testes de autorização de consulta é a próxima atividade. Este repositório ainda não representa uma versão final de produção.
+[Executar a demonstração](#executar-a-demonstração) · [Funcionalidades](#funcionalidades) · [Arquitetura](#arquitetura) · [Verificação](#verificação) · [Código no GitHub](https://github.com/joaogclima30/Slinsight)
+
+![Página inicial e entrada na demonstração](slinsight/docs/imagens/inicio.png)
+
+## O problema e a proposta
+
+Como acompanhar um problema da rua depois de registrá-lo? O projeto reúne localização confirmada, protocolo, status e histórico no mesmo fluxo. Para a administração, oferece uma fila de trabalho e uma visão das demandas por região, categoria e período.
+
+É possível conhecer os dois perfis com dados fictícios, sem cadastrar uma conta ou iniciar o backend. A aplicação integrada usa a API Spring Boot e o PostgreSQL para persistir os dados e aplicar as permissões.
+
+## Executar a demonstração
+
+Requisito: **Node.js 24**. Com o repositório clonado, a partir da raiz Git:
+
+```powershell
+cd slinsight/frontend
+npm ci
+npm run build:demo
+npm run preview
+```
+
+Abra o endereço exibido no terminal, normalmente `http://localhost:4173`. Escolha **Explorar como cidadão** ou **Explorar como administrador**. O build `build:demo` gera uma vitrine estática sem depender de Java, PostgreSQL ou API desde a abertura.
+
+- Há 20 ocorrências fictícias, seis categorias e exemplos nos quatro municípios.
+- Troque de perfil para registrar uma solicitação, atendê-la e consultar seu histórico.
+- **Reiniciar demonstração** restaura o conjunto inicial após confirmação.
+- As alterações ficam na sessão da aba (`sessionStorage`); não alteram o banco real.
+- Para testar um registro, abra os CEPs fictícios no formulário: `65000-001`, `65110-001`, `65130-001` e `65138-001`. O número é opcional; o exemplo principal usa 15.
+- O fundo dos mapas usa imagens do OpenStreetMap e precisa de conexão.
+
+Detalhes sobre perfis, armazenamento e reinício em [Modo demonstração](slinsight/docs/MODO_DEMONSTRACAO.md).
 
 ## Funcionalidades
 
-### Implementadas no backend
+| Perfil | O que pode fazer |
+| --- | --- |
+| Cidadão | Cadastrar e entrar, registrar ocorrência com categoria/endereço, confirmar o ponto no mapa, buscar suas ocorrências por título ou protocolo, filtrar por status e acompanhar detalhes/histórico |
+| Administrador | Acessar a fila com filtros, consultar autor e endereço exato, alterar status com observação, gerenciar categorias e promover cidadãos ativos após busca por e-mail e confirmação |
+| Administração regional | Consultar pontos exatos, mapa agregado, totais e gráficos por período, status, categoria e município; a paginação da fila não limita os indicadores |
+| Visitante da demonstração | Explorar os dois perfis sem cadastro, com dados fictícios, alternância de perfil e reinício da experiência |
 
-- Cadastro de usuários com senha armazenada como hash PBKDF2.
-- Autenticação por e-mail e senha com HTTP Basic e proteção CSRF ativa.
-- Perfis de acesso `CIDADAO` e `ADMIN`; o cadastro público cria somente cidadãos.
-- Cadastro, consulta, atualização e desativação de categorias.
-- Cadastro e consulta de localizações com endereço e coordenadas opcionais.
-- Criação de ocorrências com autor obtido da autenticação.
-- Listagem paginada com filtros por usuário, categoria e status.
-- Consulta de detalhes e histórico de status.
-- Registro do responsável autenticado em cada mudança de status.
-- Restrição das consultas de ocorrências ao autor ou a um administrador.
-- Mudança de status e gerenciamento de categorias restritos ao administrador nas rotas HTTP.
-- Histórico e atualização de status gravados na mesma transação.
-- Bloqueio pessimista para serializar mudanças concorrentes na mesma ocorrência.
-- Validação de dados e tratamento de erros com `ProblemDetail` nos handlers implementados.
-- Esquema versionado com Flyway, sem geração automática de tabelas pelo Hibernate.
+Os mapas com o conjunto de ocorrências são administrativos. O cidadão consulta apenas seus próprios registros. Localização detalhada e dados do autor ficam restritos ao próprio autor e a administradores.
 
-### Experiência completa planejada
+### Indicadores administrativos
 
-- Interface web responsiva com cadastro, acesso e acompanhamento de ocorrências.
-- Mapa para selecionar a localização e explorar ocorrências com filtros.
-- Dashboard com distribuição por categoria e status, evolução temporal e tempo de resolução.
-- Fluxos administrativos integrados à interface.
-- Documentação da API e testes de segurança HTTP mais abrangentes.
-- Configuração de produção, HTTPS e deploy.
+Cartões de total, pendentes, resolvidas e taxa de resolução; distribuição por status, categoria e município; evolução das novas ocorrências no período. Todos os gráficos usam os mesmos filtros do mapa. A evolução também está disponível em uma tabela acessível.
 
-## Tecnologias
+![Dashboard com dados fictícios](slinsight/docs/imagens/dashboard.png)
 
-| Área | Tecnologias utilizadas |
-|---|---|
-| Linguagem | Java 21 |
-| Aplicação | Spring Boot 4.1.2 |
-| API e validação | Spring MVC e Jakarta Validation |
-| Segurança | Spring Security, HTTP Basic, CSRF e PBKDF2 |
-| Persistência | Spring Data JPA e Hibernate |
-| Banco | PostgreSQL 17 |
-| Migrations | Flyway |
-| Ambiente local | Docker Compose |
-| Build | Maven Wrapper |
-| Testes | JUnit 5, Spring Boot Test e MockMvc |
-| Redução de código repetitivo | Lombok |
+### Acompanhamento pessoal
 
-As tecnologias do frontend, do mapa e dos gráficos serão definidas na implementação dessas etapas.
+Busca parcial sem diferenciar maiúsculas e acentos, protocolo exato com ou sem `#` e filtro por status. A consulta inclui todas as páginas e preserva os filtros ao voltar do detalhe.
+
+![Busca por título e status em Minhas ocorrências](slinsight/docs/imagens/minhas-ocorrencias.png)
 
 ## Arquitetura
 
-O backend está organizado por funcionalidade, mantendo próximas as classes de cada domínio:
-
-```text
-src/main/java/io/github/joaogclima30/slinsight/
-├── categoria/
-├── common/dto/
-├── config/
-├── exception/
-├── historico/
-├── indicador/
-├── localizacao/
-├── ocorrencia/
-│   ├── controller/
-│   ├── dto/
-│   ├── model/
-│   ├── repository/
-│   ├── service/
-│   └── specification/
-└── usuario/
+```mermaid
+flowchart LR
+    Pessoa[Visitante ou usuário] --> UI[React + TypeScript + Vite]
+    UI -->|Demonstração| Demo[Adaptador local]
+    Demo --> Aba[sessionStorage da aba]
+    UI -->|Integração real| Proxy[Proxy /api do Vite em desenvolvimento]
+    Proxy --> API[Spring Boot + Spring Security]
+    API --> Servicos[Serviços de domínio + JPA]
+    Servicos --> Banco[(PostgreSQL + Flyway)]
+    Servicos --> CEP[ViaCEP]
+    Servicos --> Geo[Nominatim + contornos IBGE]
 ```
 
-- **Controller:** recebe requisições e define as respostas HTTP.
-- **DTO:** define os dados de entrada e saída, sem expor entidades diretamente.
-- **Service:** aplica regras, permissões de consulta e limites de transação.
-- **Repository:** realiza consultas e operações de persistência.
-- **Model:** representa entidades e estados do domínio.
-- **Specification:** combina filtros opcionais da listagem.
-- **Config e exception:** concentram a configuração e o tratamento de erros.
+O frontend separa componentes, serviços HTTP, adaptador da demonstração e cálculos dos indicadores. O backend é organizado pelos domínios `usuario`, `categoria`, `localizacao`, `ocorrencia` e `historico`, com controllers, DTOs, serviços, modelos e repositórios. As Specifications combinam os filtros antes da paginação. O dashboard calcula os gráficos sobre a consulta completa de pontos do período.
 
-O pacote `indicador` está reservado para a implementação das métricas do dashboard.
+### Decisões implementadas
 
-## Regras de negócio
+- **Sessão e CSRF:** o cadastro público cria cidadãos; autenticação e permissões são aplicadas no backend. O perfil atual é revalidado durante a sessão.
+- **Privacidade:** as consultas por ID e por filtros respeitam autor/perfil. A busca por protocolo não revela registros de outros cidadãos.
+- **Endereço confirmado:** ViaCEP preenche os dados postais; Nominatim fornece candidatos e os contornos municipais do IBGE validam o ponto. A interface distingue rua encontrada de número localizado.
+- **Idempotência:** repetir a criação com a mesma chave e conteúdo devolve a ocorrência existente; trocar o conteúdo da mesma chave gera conflito.
+- **Histórico consistente:** atualização de status e histórico ocorrem na mesma transação, com controle de concorrência. Fluxo: `ABERTA → EM_ANALISE → EM_ANDAMENTO → RESOLVIDA`; cancelamento é permitido nos três estados abertos. Resolvida e cancelada são finais.
+- **Migrations:** Flyway versiona o esquema; Hibernate usa `ddl-auto: validate`. As cinco migrations incluem perfil, autor da localização, idempotência e catálogo de categorias.
+- **Acessibilidade:** navegação por teclado, gestão de foco, mensagens de erro associadas aos campos e alternativas em texto para mapas/gráficos.
 
-### Ciclo de uma ocorrência
+## Tecnologias
 
-```text
-ABERTA → EM_ANALISE → EM_ANDAMENTO → RESOLVIDA
-   │          │             │
-   └──────────┴─────────────┴────────→ CANCELADA
-```
+| Camada | Tecnologias |
+| --- | --- |
+| Frontend | React 19, TypeScript 6, Vite 8, Leaflet e React Leaflet |
+| Backend | Java 21, Spring Boot 4.1.2, Spring Security, Jakarta Validation, Spring Data JPA e Hibernate |
+| Persistência | PostgreSQL 17 e Flyway |
+| Testes | JUnit, Spring Boot Test, MockMvc, Testcontainers, testes Node e Playwright/Chromium |
+| Automação | Maven Wrapper, npm e GitHub Actions |
 
-- Toda ocorrência começa como `ABERTA`, com um registro inicial no histórico.
-- Apenas as transições previstas no enum são permitidas.
-- `RESOLVIDA` e `CANCELADA` são estados definitivos: não existe reabertura.
-- Se o problema voltar, o cidadão deve registrar uma nova ocorrência.
-- Uma transição rejeitada não deve alterar o status, a data nem criar histórico.
-- O autor da ocorrência permanece o mesmo quando um administrador altera seu status.
-- Categoria e usuário precisam estar ativos para o cadastro da ocorrência.
-- A desativação de uma categoria preserva o registro e os relacionamentos existentes.
+## Executar com API e banco
 
-## Executar localmente
+Requisitos: **JDK 21**, **Node.js 24** e **Docker Desktop** com containers Linux. O Maven Wrapper acompanha o projeto.
 
-### Requisitos
-
-- JDK 21.
-- Docker Desktop iniciado com suporte a containers Linux.
-- Porta 5432 disponível para o PostgreSQL e 8080 para a aplicação.
-
-O Maven Wrapper acompanha o projeto; não é necessário instalar Maven separadamente.
-
-### 1. Iniciar o banco
-
-Na raiz que contém `pom.xml` e `compose.yaml`:
+No primeiro terminal, a partir da raiz Git:
 
 ```powershell
+cd slinsight
 docker compose up -d --wait
-```
-
-### 2. Iniciar a API
-
-```powershell
 .\mvnw.cmd spring-boot:run
 ```
 
-Também é possível executar `SlinsightApplication` pelo IntelliJ com SDK 21.
-
-Endereço local da API: `http://localhost:8080`.
-
-O Flyway executa as migrations na inicialização. O Hibernate usa `ddl-auto: validate` para verificar os mapeamentos, sem modificar as tabelas.
-
-### 3. Testar
-
-Com o banco em execução:
+Em outro terminal, também a partir da raiz Git:
 
 ```powershell
-.\mvnw.cmd test
+cd slinsight/frontend
+npm ci
+npm run dev
 ```
 
-Os testes de integração usam o banco configurado. Utilize um banco de desenvolvimento/testes, nunca o de produção. Os testes transacionais fazem rollback; o teste de concorrência confirma transações separadas e remove os próprios registros ao final.
+Abra `http://localhost:5173`. O Vite encaminha `/api` para `http://localhost:8080`, removendo esse prefixo. O banco local usa a porta 5432, publicada somente em `127.0.0.1`, e volume persistente. Se o Vite já estiver rodando na porta 5173, reutilize essa instância ou encerre o terminal que a iniciou antes de abrir outra.
 
-Há testes para persistência, status, histórico, concorrência, filtros, paginação, cadastro e tratamento de erros. A adaptação e ampliação dos testes de consulta às novas permissões está pendente; não se deve assumir que toda a suíte já foi validada após essas últimas mudanças.
+Cadastre uma conta para testar como cidadão. O primeiro administrador real deve ser provisionado pelo responsável do ambiente; administradores existentes podem promover contas ativas pela interface. A demonstração fornece personagens prontos e não provisiona contas no banco.
 
-## Configuração do PostgreSQL
+### Configuração
 
-Valores padrão exclusivos do ambiente local:
+| Variável | Uso |
+| --- | --- |
+| `DB_URL` | URL JDBC usada pela API |
+| `DB_USERNAME`, `DB_PASSWORD` | Credenciais do PostgreSQL |
+| `DB_NAME`, `DB_PORT` | Nome e porta usados pelo Compose local |
+| `GEOCODIFICACAO_USER_AGENT` | Identificação da aplicação ao consultar Nominatim |
+| `GEOCODIFICACAO_BASE_URL`, `CEP_BASE_URL` | Endereços dos provedores; os testes usam serviços locais |
+| `VITE_DEMO_ONLY` | Flag pública definida por `.env.demo` para o build de demonstração |
 
-| Configuração | Valor |
-|---|---|
-| Host | `localhost` |
-| Porta | `5432` |
-| Banco | `slinsight` |
-| Usuário | `slinsight` |
-| Senha | `slinsight_dev` |
+Os defaults de `application.yaml` e `compose.yaml` são exclusivos do desenvolvimento. O Compose lê `.env`; o Spring recebe variáveis de ambiente e não carrega esse arquivo automaticamente. Senhas e configurações de produção devem ficar fora do Git. `.env.demo` contém apenas uma flag pública, sem credenciais.
 
-A porta do Compose é publicada somente em `127.0.0.1`. Os dados são persistidos em um volume Docker.
+Para parar o banco preservando os dados, use `docker compose stop` em `slinsight`. Alterar as variáveis do Compose não troca a senha de um banco já inicializado no volume.
 
-O Compose aceita `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` e `DB_PORT` no ambiente ou em um arquivo `.env`. A aplicação aceita `DB_URL`, `DB_USERNAME` e `DB_PASSWORD` como variáveis de ambiente; o Spring não carrega automaticamente o `.env` do Compose.
+## Verificação
 
-Se mudar a porta ou o nome do banco no Compose, ajuste também `DB_URL`, por exemplo:
-
-```text
-jdbc:postgresql://localhost:5433/slinsight
-```
-
-As variáveis de inicialização do PostgreSQL só criam usuário e banco em um volume novo. Alterar a senha no Compose não troca a senha de um banco já inicializado.
-
-Para parar sem remover os dados:
+Com Docker disponível, a partir da raiz Git:
 
 ```powershell
-docker compose stop
+cd slinsight
+.\mvnw.cmd verify
+cd frontend
+npm run lint
+npm run build
+npm run test:demo:unit
+npm run test:indicadores
+npm run test:e2e:check
+npx playwright install chromium
+npm run test:e2e
+npm run test:demo
 ```
 
-`docker compose down` preserva o volume. A opção `down -v` remove os volumes e seus dados; não deve ser usada para apenas reiniciar o ambiente.
+Os testes Java usam PostgreSQL 17 descartável (`slinsight_test`), e não o banco de desenvolvimento. A suíte E2E prepara outra API e outro banco descartáveis (`slinsight_e2e`), com portas e contas próprias, e simula ViaCEP/Nominatim. O banco é identificado antes da limpeza. Os testes da demonstração não iniciam Java ou Docker e falham se uma chamada `/api/**` alcançar a rede.
 
-## Banco e migrations
+Os testes de navegador cobrem cadastro, login, registro, idempotência após resposta perdida, histórico, categorias, mudança de perfil, privacidade, busca/paginação e recuperação de erros, em desktop e celular emulado. Isso não substitui testes com aparelho físico, leitor de tela ou provedores externos reais.
 
-| Tabela | Responsabilidade |
-|---|---|
-| `usuarios` | Identidade, hash de senha, perfil e situação do usuário |
-| `categorias` | Classificação das ocorrências |
-| `localizacoes` | Endereço e coordenadas |
-| `ocorrencias` | Descrição, autor, categoria, localização e status atual |
-| `historico_status` | Mudanças de status, responsáveis e observações |
-| `flyway_schema_history` | Controle das migrations executadas pelo Flyway |
+O workflow [Verificar SL Insight](.github/workflows/verify.yml) está configurado para pull requests, pushes na `main` e execução manual, com testes Java, lint, builds, cálculos e testes de navegador. Sua execução no GitHub depende do envio do repositório; não há resultado remoto validado nesta etapa.
 
-Migrations em `src/main/resources/db/migration`:
+## Documentação
 
-- `V1__create_initial_schema.sql`: esquema inicial e restrições.
-- `V2__add_perfil_to_usuarios.sql`: perfis de acesso.
+- [Frontend e comandos npm](slinsight/frontend/README.md)
+- [Testes de navegador e diagnóstico](slinsight/frontend/e2e/README.md)
+- [Demonstração e dados fictícios](slinsight/docs/MODO_DEMONSTRACAO.md)
+- [Dashboard: cálculos, períodos e filtros](slinsight/docs/DASHBOARD_ADMINISTRATIVO.md)
+- [Busca pessoal: regras e privacidade](slinsight/docs/BUSCA_MINHAS_OCORRENCIAS.md)
+- [Validação integrada dos dois perfis](slinsight/docs/VALIDACAO_ITEM_7.md)
 
-Uma migration aplicada não deve ser editada. Evoluções do esquema entram em novos arquivos versionados.
+## Estado da publicação
 
-## Autenticação e CSRF
+A demonstração está pronta para publicação pelo workflow [Publicar demonstração no GitHub Pages](.github/workflows/pages.yml). A primeira publicação depende da configuração de Pages no GitHub e da execução do workflow na branch `main`. Até lá, use a demonstração local acima.
 
-No Postman, escolha **Authorization → Basic Auth** e informe o e-mail e a senha original da conta. O hash nunca deve ser usado como senha do cliente.
-
-Para operações de escrita (`POST`, `PUT`, `PATCH` e `DELETE`):
-
-1. Consulte `GET /csrf`, usando a mesma autenticação quando aplicável.
-2. Copie o campo `token` da resposta.
-3. Envie o token no header `X-CSRF-TOKEN`.
-4. Preserve o cookie de sessão recebido e use o mesmo host nas requisições.
-
-O cadastro público `POST /usuarios` não exige login, mas exige CSRF. As demais rotas de negócio exigem autenticação. Consultas `GET` não exigem token CSRF.
-
-O ambiente local ainda usa HTTP Basic. O fluxo de autenticação da interface web e a configuração de produção serão concluídos nas próximas etapas; credenciais em produção devem trafegar por HTTPS.
-
-Novas contas são sempre `CIDADAO`. Não há criação pública de administradores. No desenvolvimento, a promoção de uma conta é feita manualmente no banco, após conferir sua identidade. O corpo de cadastro não recebe perfil.
-
-## Endpoints
-
-Os caminhos abaixo refletem os controllers atuais, incluindo os sufixos `/criar` e `/listar`.
-
-| Método | Rota | Operação |
-|---|---|---|
-| GET | `/csrf` | Obter token CSRF |
-| POST | `/usuarios` | Cadastrar cidadão |
-| GET | `/usuarios/{id}` | Consultar usuário; exige autenticação, revisão de acesso por titular pendente |
-| POST | `/categorias/criar` | Criar categoria — administrador |
-| GET | `/categorias/listar` | Listar categorias |
-| GET | `/categorias/{id}` | Consultar categoria |
-| PUT | `/categorias/{id}` | Atualizar categoria — administrador |
-| DELETE | `/categorias/{id}` | Desativar categoria — administrador |
-| POST | `/localizacoes` | Cadastrar localização |
-| GET | `/localizacoes/{id}` | Consultar localização |
-| POST | `/ocorrencias/criar` | Criar ocorrência do usuário autenticado |
-| GET | `/ocorrencias/listar` | Listar e filtrar ocorrências permitidas |
-| GET | `/ocorrencias/{id}` | Consultar ocorrência — autor ou administrador |
-| PATCH | `/ocorrencias/{id}/status` | Alterar status — administrador |
-| GET | `/ocorrencias/{ocorrenciaId}/historico` | Consultar histórico — autor ou administrador |
-
-### Criar ocorrência
-
-`POST /ocorrencias/criar`
-
-```json
-{
-  "titulo": "Poste com lâmpada apagada",
-  "descricao": "A iluminação da rua está apagada há três dias.",
-  "categoriaId": 8,
-  "localizacaoId": 7
-}
-```
-
-Use IDs existentes e uma categoria ativa. O autor é identificado pela autenticação, sem `usuarioId` no JSON.
-
-### Alterar status
-
-`PATCH /ocorrencias/7/status`
-
-```json
-{
-  "status": "EM_ANDAMENTO",
-  "observacao": "Atendimento iniciado pela equipe responsável."
-}
-```
-
-O exemplo pressupõe que a ocorrência está em `EM_ANALISE`. O responsável pelo histórico é o administrador autenticado.
-
-### Filtrar e paginar
-
-```http
-GET /ocorrencias/listar?categoriaId=8&status=ABERTA&page=0&size=5
-```
-
-Filtros são opcionais e combinados com **E**. Um cidadão acessa suas próprias ocorrências; o administrador também pode filtrar por `usuarioId`. Páginas começam em zero.
-
-Formato de resposta paginada:
-
-```json
-{
-  "content": [],
-  "pagina": 0,
-  "tamanho": 5,
-  "totalElementos": 0,
-  "totalPaginas": 0,
-  "primeira": true,
-  "ultima": true
-}
-```
-
-## Respostas de erro
-
-| Código | Situação |
-|---|---|
-| `400` | Dados, parâmetros ou JSON inválidos |
-| `401` | Autenticação ausente ou inválida |
-| `403` | Acesso negado ou token CSRF ausente/inválido |
-| `404` | Recurso não encontrado |
-| `409` | Duplicidade, restrição de integridade ou transição de status proibida |
-
-Os handlers implementados usam `ProblemDetail`. Os erros produzidos pelos filtros de segurança ainda podem ter o formato padrão do Spring; a padronização desses casos faz parte dos próximos ajustes. As respostas não devem expor senhas, hashes ou stack traces.
-
-## Próximas entregas
-
-- [ ] Adaptar e ampliar os testes de consulta para cidadão, autor e administrador.
-- [ ] Testar as permissões HTTP e o comportamento de CSRF.
-- [ ] Revisar o acesso a dados pessoais e às demais consultas por ID.
-- [ ] Concluir os fluxos de autenticação e autorização destinados ao frontend.
-- [ ] Implementar indicadores e consultas geográficas.
-- [ ] Construir frontend, mapa e dashboard.
-- [ ] Documentar a API, validar os fluxos completos e preparar o deploy.
+O workflow compila e testa a demonstração na base informada pelo GitHub Pages e publica o mesmo `dist` que foi testado. O site funciona com dados fictícios na sessão do navegador. Consulte o [roteiro de publicação e validação](slinsight/docs/PUBLICACAO.md).
 
 ## Autor
 
-João Gabriel — projeto de estudo e desenvolvimento de uma plataforma de acompanhamento de ocorrências urbanas.
+[João Gabriel](https://github.com/joaogclima30) — projeto de estudo e portfólio sobre registro e acompanhamento de ocorrências urbanas.

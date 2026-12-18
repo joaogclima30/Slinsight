@@ -11,6 +11,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
+import io.github.joaogclima30.slinsight.localizacao.geocodificacao.NomeLogradouro;
 
 import java.util.List;
 import java.util.Locale;
@@ -67,16 +68,45 @@ public class BuscaEnderecoService {
                     "O endereço não corresponde ao CEP. Consulte o CEP novamente e confira os campos.");
         }
         var pesquisa = endereco.pesquisa();
-        var chave = new BuscaEnderecoRequest("cep-v2:" + endereco.cep() + ":" + pesquisa.texto(), pesquisa.municipio());
+        var chave = new BuscaEnderecoRequest("cep-v3:" + endereco.cep() + ":" + pesquisa.texto(), pesquisa.municipio());
         var salvo = cache.buscar(chave);
         if (salvo.isPresent()) return salvo.get();
+
+        String logradouro = postal.logradouro().isBlank()
+                ? endereco.logradouro()
+                : postal.logradouro();
+        String bairro = postal.bairro().isBlank()
+                ? endereco.bairro()
+                : postal.bairro();
+        String cep = endereco.cep();
+        String cepFormatado = cep.substring(0, 5) + "-" + cep.substring(5);
+        String enderecoPostal = logradouro + ", " + bairro + ", "
+                + postal.municipio() + " - MA, CEP " + cepFormatado;
 
         var resultados = cliente.buscarPorEndereco(endereco).stream()
                 .filter(item -> correspondeAoEndereco(item, endereco))
                 .filter(item -> areaAtendimento.contemNoMunicipio(endereco.municipio(),
                         item.latitude().doubleValue(), item.longitude().doubleValue()))
-                .map(item -> new EnderecoEncontradoResponse(item.identificador(), item.endereco(),
-                        endereco.municipio(), item.latitude(), item.longitude()))
+                .map(item -> {
+                    String numeroRetornado = item.componentes().get("house_number");
+                    boolean numeroLocalizado = !endereco.numero().isBlank()
+                            && numeroRetornado != null
+                            && !numeroRetornado.isBlank()
+                            && normalizar(numeroRetornado).equals(normalizar(endereco.numero()));
+
+                    String rotulo = numeroLocalizado
+                            ? logradouro + ", " + endereco.numero() + ", " + bairro + ", "
+                              + postal.municipio() + " - MA, CEP " + cepFormatado
+                            : enderecoPostal;
+
+                    return new EnderecoEncontradoResponse(
+                            item.identificador(),
+                            rotulo,
+                            endereco.municipio(),
+                            item.latitude(),
+                            item.longitude(),
+                            numeroLocalizado);
+                })
                 .toList();
         cache.armazenar(chave, resultados);
         return resultados;
@@ -94,14 +124,11 @@ public class BuscaEnderecoService {
         String numero = partes.get("house_number");
         boolean numeroCompativel = pedido.numero().isBlank() || numero == null
                 || normalizar(numero).equals(normalizar(pedido.numero()));
-        String cepRetornado = partes.get("postcode");
-        boolean cepCompativel = cepRetornado == null || cepRetornado.isBlank()
-                || cepRetornado.replace("-", "").equals(pedido.cep());
-        return rua && bairro && numeroCompativel && cepCompativel;
+        return rua && bairro && numeroCompativel;
     }
 
     private String normalizarRua(String valor) {
-        return normalizar(valor).replaceFirst("^(rua|r|avenida|av|travessa|tv|alameda|estrada) +", "");
+        return NomeLogradouro.normalizar(valor);
     }
 
     private String normalizar(String valor) {

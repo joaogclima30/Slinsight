@@ -1,3 +1,5 @@
+import { requisitarApi } from './api'
+import { ErroApi } from './erros'
 import { buscarCsrf } from './auth'
 
 export type NovaLocalizacao = {
@@ -20,13 +22,10 @@ export type LocalizacaoSalva = {
     longitude: number
 }
 
-export class ErroLocalizacao extends Error {
-    readonly status: number
-
+export class ErroLocalizacao extends ErroApi {
     constructor(mensagem: string, status: number) {
-        super(mensagem)
+        super(mensagem, status)
         this.name = 'ErroLocalizacao'
-        this.status = status
     }
 }
 
@@ -40,7 +39,7 @@ export async function criarLocalizacao(
 ): Promise<LocalizacaoSalva> {
     const csrf = await buscarCsrf()
 
-    const resposta = await fetch('/api/localizacoes', {
+    const resposta = await requisitarApi('/api/localizacoes', {
         method: 'POST',
         credentials: 'same-origin',
         headers: {
@@ -78,6 +77,41 @@ export async function criarLocalizacao(
             ?? 'Não foi possível salvar a localização. Tente novamente.'
 
         throw new ErroLocalizacao(mensagem, resposta.status)
+    }
+
+    return resposta.json()
+}
+
+export type LocalizacaoDetalhada = LocalizacaoSalva & {
+    logradouro: string | null
+    numero: string | null
+    complemento: string | null
+    bairro: string | null
+    cep: string | null
+}
+
+export async function buscarLocalizacaoPorId(
+    id: number,
+    signal?: AbortSignal,
+): Promise<LocalizacaoDetalhada> {
+    const resposta = await requisitarApi(`/api/localizacoes/${id}`, {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: {
+            Accept: 'application/json',
+        },
+        signal,
+    })
+
+    if (resposta.status === 401) {
+        throw new ErroLocalizacao('Sua sessão expirou. Entre novamente.', 401)
+    }
+
+    if (!resposta.ok) {
+        throw new ErroLocalizacao(
+            'Não foi possível carregar a localização da ocorrência.',
+            resposta.status,
+        )
     }
 
     return resposta.json()
