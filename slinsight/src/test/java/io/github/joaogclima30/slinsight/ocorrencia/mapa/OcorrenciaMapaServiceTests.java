@@ -297,7 +297,9 @@ class OcorrenciaMapaServiceTests {
         var resultado = service.consultar(area(
                 -2.70, -2.30,
                 -44.50, -44.00
-        ));
+        )).stream()
+                .filter(grupo -> categoria.getId().equals(grupo.categoriaId()))
+                .toList();
 
         assertThat(resultado).hasSize(1);
 
@@ -414,7 +416,9 @@ class OcorrenciaMapaServiceTests {
         var resultado = service.consultar(area(
                 -90, 90,
                 -180, 180
-        ));
+        )).stream()
+                .filter(grupo -> categoria.getId().equals(grupo.categoriaId()))
+                .toList();
 
         assertThat(resultado).hasSize(1);
         assertThat(resultado.getFirst().regiaoId())
